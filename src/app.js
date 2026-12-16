@@ -1,6 +1,8 @@
 import * as E from './engine.js';
 import * as API from './api.js';
 import * as N from './native.js';
+import { createCoran } from './coran.js';
+import { injectStyles } from './style-v11.js';
 import L from 'leaflet';
 
 const S = API.store, $ = (s, r = document) => r.querySelector(s);
@@ -14,7 +16,9 @@ const st = {
   tab: 'home', sub: null, main: S.get('main', null), favs: S.get('favs', []), m: null, days: null,
   timesView: 'day', evFilter: 'all', notif: S.get('notif', {}), tasbih: S.get('tasbih', 0), heading: null, pos: S.get('pos', null),
   search: { q: '', list: S.get('lastSearch', []), loading: false }, detail: null, monthOff: 0, ramPreview: S.get('ramPreview', false), ramOdd: false,
+  theme: S.get('theme', 'nuit'), kMode: 'compass', hdRaw: [], kOk: false,
 };
+const THEMES = [['nuit', 'Nuit', '#16225a'], ['emeraude', 'Émeraude', '#1d6b55'], ['bordeaux', 'Bordeaux', '#7a2440'], ['amethyste', 'Améthyste', '#5a2c86']];
 
 // ---------- icônes ----------
 const LOGO = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 64 64"><path d="M20 4l7 11H13z" fill="#e9b955"/><rect x="14" y="15" width="12" height="44" rx="1.5" fill="#e9b955"/><rect x="18" y="24" width="4" height="9" rx="2" fill="#0b1430"/><g fill="none" stroke="#4fb3a6" stroke-width="3.2" stroke-linecap="round"><path d="M34 26a9 9 0 0 1 0 14"/><path d="M40 20a17 17 0 0 1 0 26"/><path d="M46 14a25 25 0 0 1 0 38" opacity=".7"/></g></svg>`;
@@ -23,7 +27,8 @@ function pic(k, s, c = '#e9b955') {
   const o = { fajr: `<path d="M22 58a20 20 0 0 1 40 0" fill="${c}"/>${rays(42, 58, 26, 34, -160, -20, 5)}<line x1="8" y1="64" x2="76" y2="64"/>`, shuruq: `<path d="M24 56a18 18 0 0 1 36 0" fill="${c}"/>${rays(42, 56, 24, 34, -180, 0, 7)}<line x1="6" y1="62" x2="78" y2="62"/>`, dhuhr: `<circle cx="42" cy="40" r="15" fill="${c}"/>${rays(42, 40, 22, 32, 0, 315, 8)}`, asr: `<circle cx="42" cy="44" r="14" fill="${c}"/>${rays(42, 44, 21, 30, -180, 0, 7)}`, maghrib: `<path d="M26 58a16 16 0 0 1 32 0" fill="${c}"/>${rays(42, 58, 22, 30, -170, -10, 5)}<line x1="6" y1="64" x2="78" y2="64"/>`, isha: `<path d="M50 14a28 28 0 1 0 22 42a22 22 0 1 1-22-42z" fill="${c}"/>` }[k];
   return `<svg width="${s}" height="${s}" viewBox="0 0 84 84" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round">${o}</svg>`;
 }
-const I = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', ev: '<path d="M5 4h14v17l-7-4-7 4z"/>', map: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', more: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', belloff: '<path d="M6 16V11a6 6 0 0 1 9-5.2M18 11v5l2 2H4"/><path d="M10 20a2 2 0 0 0 4 0M3 3l18 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', loc: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', star: '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z"/>', route: '<path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M6 15V9a4 4 0 0 1 4-4h6M18 9v6a4 4 0 0 1-4 4H8"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>', compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', beads: '<circle cx="12" cy="5" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="17" cy="15" r="2"/><circle cx="7" cy="9" r="2"/><circle cx="7" cy="15" r="2"/><path d="M12 17v4"/>', moon: '<path d="M15 3a9 9 0 1 0 6 13A7 7 0 1 1 15 3z"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>' };
+const I = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', ev: '<path d="M5 4h14v17l-7-4-7 4z"/>', map: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', more: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', belloff: '<path d="M6 16V11a6 6 0 0 1 9-5.2M18 11v5l2 2H4"/><path d="M10 20a2 2 0 0 0 4 0M3 3l18 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', loc: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', star: '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z"/>', route: '<path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M6 15V9a4 4 0 0 1 4-4h6M18 9v6a4 4 0 0 1-4 4H8"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>', compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', beads: '<circle cx="12" cy="5" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="17" cy="15" r="2"/><circle cx="7" cy="9" r="2"/><circle cx="7" cy="15" r="2"/><path d="M12 17v4"/>', moon: '<path d="M15 3a9 9 0 1 0 6 13A7 7 0 1 1 15 3z"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', book: '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z"/><path d="M12 6v14"/>', head: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>', play: '<path d="M7 4l13 8-13 8z"/>', pause: '<path d="M7 4v16M17 4v16"/>', share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>', kaaba: '<path d="M4 8l8-4 8 4v10l-8 3-8-3z"/><path d="M4 8l8 3 8-3M12 11v10M4 11.5l8 3 8-3"/>', mosque: '<path d="M6 21V12a6 6 0 0 1 12 0v9z"/><path d="M12 6V3M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/>', refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', check: '<path d="M5 12l5 5 9-10"/>', chev: '<path d="M9 5l7 7-7 7"/>' };
 const svg = (k, s = 22, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 function moonPhase(d) { const r = 16, k = Math.cos(2 * Math.PI * ((d || 15) - 1) / 29.53), rx = Math.abs(k) * r, wax = (d || 15) <= 15; const p = wax ? `M20 4A16 16 0 0 1 20 36A${rx.toFixed(1)} 16 0 0 ${k > 0 ? 0 : 1} 20 4Z` : `M20 4A16 16 0 0 0 20 36A${rx.toFixed(1)} 16 0 0 ${k > 0 ? 1 : 0} 20 4Z`; return `<svg width="34" height="34" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#e9b955" opacity=".16"/><path d="${p}" fill="#ffd98a"/></svg>`; }
 
@@ -65,8 +70,9 @@ function setMain(m) { st.main = { slug: m.slug, name: m.name, nameAr: m.nameAr |
 
 // ---------- écrans ----------
 function tabbar() {
-  const T = [['home', 'Accueil'], ['times', 'Horaires'], ramOn() ? ['ramadan', 'Ramadan'] : ['events', 'Événements'], ['mosques', 'Mosquées'], ['more', 'Plus']];
-  return `<nav class="tab">${T.map(([k, l]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${svg({ home: 'home', times: 'cal', events: 'ev', ramadan: 'moon', mosques: 'map', more: 'more' }[k])}<span>${l}</span></button>`).join('')}</nav>`;
+  const T = [['home', 'Horaires', 'clock'], ['coran', 'Coran', 'book'], ['mosques', 'Mosquées', 'mosque'], ['qibla', 'Qibla', 'kaaba'], ['more', 'Réglages', 'gear']];
+  const cur = ['times', 'events', 'ramadan'].includes(st.tab) ? 'home' : st.tab;
+  return `<nav class="tab">${T.map(([k, l, i]) => `<button data-tab="${k}" class="${cur === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
 }
 function header(title, back) { return `<header class="hdr">${back ? `<button class="ib" data-act="back">${svg('back')}</button>` : ''}<h1>${esc(title)}</h1></header>`; }
 function onboarding() {
@@ -95,6 +101,8 @@ function home() {
   <div class="dline"><span><b class="g">${f.wd}</b> ${f.txt}</span><span class="ar g2">${E.arDigits(h.day)} ${h.ar} ${E.arDigits(h.year)}</span></div>${st.m.offline ? '<div class="off">Hors ligne · horaires enregistrés</div>' : ''}</div>`;
   if (ramOn()) o += ramHome(D, now); else o += `<div class="hero"><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="cal">${nar}</div><div class="t17">${nfr} · ${nx && nx.phase === 'iqama' ? 'iqama à' : 'adhan à'} <b class="g2">${nx ? (nx.phase === 'iqama' ? nx.day.iqama[nx.key] : nx.day.times[nx.key]) : ''}</b></div><div class="cd" id="cd">${E.fmtDur(cd)}</div><div class="mut t13">${nx ? (jum ? `prière ${nx.day.iqama.dhuhr}` : `iqama ${nx.day.iqama[nx.key]}`) : ''}${st.notif[nx && nx.key] && st.notif[nx.key].on === false ? '' : ' · rappel activé'}</div></div>`;
   o += `<div class="grid3">${E.ORDER.map((k) => { const n = nx && nx.day.date === D.date && nx.key === k, past = !n && E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && E.ORDER.indexOf(k) > E.ORDER.indexOf(nx.key)); const j = k === 'dhuhr' && D.friday; return `<div class="card mini ${n ? 'now' : ''} ${past ? 'past' : ''}">${pic(k, 22)}<div class="ar t18">${j ? 'الجمعة' : E.NAMES[k].ar}</div><div class="tt t22">${D.times[k]}</div></div>`; }).join('')}</div>`;
+  o += `<button class="card pad14 mt10 row sb tl w100" data-tab="times"><span class="row g10">${svg('cal', 20, '#e9b955')}<span class="t14">Horaires de la semaine et du mois</span></span><span class="g">›</span></button>`;
+  if (ramOn()) o += `<button class="card pad14 mt8 row sb tl w100" data-tab="more" data-sub="ram"><span class="row g10">${svg('moon', 20, '#e9b955')}<span class="t14">Imsakiya du Ramadan</span></span><span class="g">›</span></button>`;
   const ev = events().filter((e) => e.date <= E.addDays(today(), 7)).slice(0, 3);
   o += `<div class="row sb mt16"><div class="lbl">Cette semaine</div><button class="lnk" data-tab="events">Tout voir</button></div>${ev.length ? ev.map(evCard).join('') : '<div class="card pad14 mut t13 mt8">Aucun événement cette semaine.</div>'}`;
   if (st.m.donationUrl) o += `<button class="card don mt12" data-act="don">${svg('heart', 22, '#e9b955')}<div class="f1"><div class="t15 b5">Soutenir la mosquée</div><div class="mut t12">Faire un don à ${esc(st.m.name)}</div></div><span class="g">›</span></button>`;
@@ -107,7 +115,7 @@ function prayerRow(D, k, opts = {}) {
 function times() {
   if (!st.m || !st.days) return loading();
   const v = st.timesView, now = new Date(), D = st.days.find((d) => d.date === today()), nx = E.nextPrayer(st.days, now, tz());
-  let o = `<div class="top"><div class="row sb"><h1 class="h1">Horaires</h1><button class="pill" data-tab="mosques">${esc(st.m.name)} ▾</button></div><div class="seg">${[['day', "Aujourd'hui"], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-act="tv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+  let o = `<div class="top"><div class="row sb"><div class="row g8"><button class="ib" data-tab="home" aria-label="Retour">${svg('back')}</button><h1 class="h1">Horaires</h1></div><button class="pill" data-tab="mosques">${esc(st.m.name)} ▾</button></div><div class="seg">${[['day', "Aujourd'hui"], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-act="tv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
   if (v === 'day') {
     const past = (k) => E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && nx.key === k);
     o += E.ORDER.map((k) => prayerRow(D, k, { now: nx && nx.day.date === D.date ? nx.key : null, past })).join('');
@@ -147,7 +155,7 @@ function eventsView() {
   if (!st.m) return loading();
   const all = events(), F = [['all', 'Tous'], ['ANNONCE', 'Annonces'], ["JUMU'A", "Jumu'a"], ['AÏD', 'Aïd & prières']];
   const list = st.evFilter === 'all' ? all : all.filter((e) => e.kind === st.evFilter || (st.evFilter === 'AÏD' && e.kind === 'PRIÈRE') || (st.evFilter === 'ANNONCE' && e.kind === 'URGENT'));
-  let o = `<div class="top"><h1 class="h1">Événements</h1><div class="mut t13">${esc(st.m.name)}</div><div class="chips mt10">${F.map(([k, l]) => `<button class="pill ${st.evFilter === k ? 'on' : ''}" data-act="evf" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+  let o = `<div class="top"><div class="row g8"><button class="ib" data-tab="home" aria-label="Retour">${svg('back')}</button><h1 class="h1">Événements</h1></div><div class="mut t13">${esc(st.m.name)}</div><div class="chips mt10">${F.map(([k, l]) => `<button class="pill ${st.evFilter === k ? 'on' : ''}" data-act="evf" data-v="${k}">${l}</button>`).join('')}</div></div>`;
   const flash = st.m.flash && st.m.flash.isActive !== false && (st.m.flash.text || st.m.flash.textAr);
   if (flash) o += `<div class="card feat"><div class="lbl" style="color:#fff">Message de la mosquée</div><div class="t17 b5 mt6">${esc(st.m.flash.text || '')}</div>${st.m.flash.textAr ? `<div class="ar t20 mt4">${esc(st.m.flash.textAr)}</div>` : ''}</div>`;
   o += list.length ? list.map(evCard).join('') : '<div class="empty">Aucun événement pour le moment.</div>';
@@ -235,10 +243,10 @@ function ramText() {
 let audio = null, playing = null;
 function playVoice(k) {
   try { if (audio) { audio.pause(); audio = null; } } catch {}
-  if (playing === k) { playing = null; render(); return; }
+  if (playing === k) { playing = null; keepRender(); return; }
   if (k === 'vibreur') { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); return; }
   const f = N.SOUNDS[k]; if (!f) return;
-  audio = new Audio(f); playing = k; audio.onended = () => { playing = null; render(); }; audio.play().catch(() => { playing = null; render(); }); render();
+  audio = new Audio(f); playing = k; audio.onended = () => { playing = null; keepRender(); }; audio.play().catch(() => { playing = null; keepRender(); }); keepRender();
 }
 function soundView() {
   const n = st.notif, g = n.voice || N.defaultVoice(), V = N.VOICES, voiceCount = V.filter((v) => !v.always && v.k !== 'discret').length;
@@ -258,15 +266,34 @@ function more() {
   if (st.sub === 'tasbih') return tasbihView();
   if (st.sub === 'sound') return soundView();
   if (st.sub === 'ram') return ramadanView();
-  const h = st.days && st.days.find((d) => d.date === today());
+  return settingsView();
+}
+function ago(ms) { const m = Math.max(0, Math.round((Date.now() - ms) / 60e3)); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; }
+const remAll = () => st.notif.remAll ?? 10;
+function settingsView() {
+  const n = st.notif, voice = N.voiceFor('dhuhr', n), vName = (N.VOICES.find((v) => v.k === voice) || { n: 'Son du téléphone' }).n;
   let rama = '';
-  if (h) { for (let i = 0; i < 400; i++) { const x = E.hijri(E.addDays(today(), i), (st.m && st.m.prayerConfig && st.m.prayerConfig.hijriOffsetDays) || 0); if (x.month === 9 && x.day === 1) { rama = i === 0 ? "C'est le 1er jour de Ramadan" : `Ramadan dans <b class="g2">${i} jours</b>`; break; } } }
-  const T = [['notif', 'bell', 'Notifications', 'Adhan et rappels'], ['sound', 'sound', "Son de l'adhan", 'Voix, par prière'], ['ram', 'moon', 'Ramadan', 'Imsakiya du mois'], ['qibla', 'compass', 'Qibla', 'Direction de La Mecque'], ['cal', 'moon', 'Calendrier hégirien', 'Aïd, dates clés'], ['tasbih', 'beads', 'Tasbih', 'Compteur']];
-  return `<div class="top"><h1 class="h1">Plus</h1></div><div class="grid2">${T.map(([k, i, t, s]) => `<button class="card tile" data-sub="${k}" data-tab="more">${svg(i, 26, '#e9b955')}<div class="t15 b5 mt6">${t}</div><div class="mut t12">${s}</div></button>`).join('')}</div>
-  ${st.m && st.m.donationUrl ? `<button class="card don mt12" data-act="don">${svg('heart', 22, '#e9b955')}<div class="f1"><div class="t15 b5">Faire un don</div><div class="mut t12">${esc(st.m.name)}</div></div><span class="g">›</span></button>` : ''}
-  ${rama ? `<button class="card pad14 mt12 row g12 tl" data-tab="more" data-sub="ram" style="border-color:rgba(127,227,187,.4)"><div class="ar t24" style="color:#7fe3bb">رمضان</div><div class="t14 f1">${rama}</div><span class="g">›</span></button>` : ''}
-  ${isRamadan() ? '' : `<div class="card pad14 mt12"><button class="row g10 w100" data-act="rprev"><div class="f1 tl"><div class="t15 b5">Aperçu du mode Ramadan</div><div class="mut t12">Pour découvrir l'écran avant le mois</div></div>${sw(st.ramPreview)}</button></div>`}
-  <div class="card pad14 mt12 row g12">${LOGO(30)}<div class="f1"><div class="t14 b5">Nidaa</div><div class="mut t12">Les horaires réels de votre mosquée. Sans publicité.</div></div><div class="mut t12">v1.0</div></div>`;
+  for (let i = 0; i < 400; i++) { const x = E.hijri(E.addDays(today(), i), hOff()); if (x.month === 9 && x.day === 1) { rama = i === 0 ? "C'est le 1er jour" : `dans ${i} jours`; break; } }
+  const row = (sub, icon, t, s) => `<button class="srow" data-tab="more" data-sub="${sub}">${svg(icon, 20, '#e9b955')}<div class="f1 tl"><div class="t14">${t}</div>${s ? `<div class="mut t12">${s}</div>` : ''}</div><span class="g">›</span></button>`;
+  let o = `<div class="top"><h1 class="h1">Réglages</h1></div>`;
+  o += `<button class="card pad14 mt10 row g12 tl w100" data-tab="mosques">${svg('mosque', 24, '#e9b955')}<div class="f1 mw0"><div class="mut t12">Mosquée principale</div><div class="t15 b5 ell">${esc(st.main ? st.main.name : 'Choisir')}</div></div><span class="g">›</span></button>`;
+  o += `<div class="lbl mt16">Notifications</div><div class="card pad14 mt8"><div class="ngrid nh"><span></span><span>Adhan</span><span>Iqama −${remAll()}</span></div>`;
+  o += E.PRAYERS.map((k) => { const s = n[k] || {}, on = s.on !== false, iq = on && (s.reminder ?? 10) > 0; return `<div class="ngrid"><span class="t14">${E.NAMES[k].fr} <span class="ar g t15">${E.NAMES[k].ar}</span></span><button data-act="non" data-k="${k}" aria-label="Adhan ${E.NAMES[k].fr}">${sw(on)}</button><button data-act="iqon" data-k="${k}" aria-label="Rappel iqama ${E.NAMES[k].fr}" ${on ? '' : 'class="dim"'}>${sw(iq)}</button></div>`; }).join('');
+  o += `<div class="row sb srow2"><span class="t13 mut">Rappel avant l'iqama</span><span class="chips">${[5, 10, 15].map((v) => `<button class="pill sm ${remAll() === v ? 'on' : ''}" data-act="remall" data-v="${v}">${v} min</button>`).join('')}</span></div>`;
+  o += `<button class="row sb srow2 w100 tl" data-act="kahf"><span class="t14">Al-Kahf le vendredi <span class="mut t12">· 9:00</span></span>${sw(n.kahf !== false)}</button>`;
+  o += `<div class="row sb srow2"><button class="row g8 f1 tl" data-tab="more" data-sub="sound">${svg('sound', 20, 'var(--t)')}<span class="t14">Voix de l'adhan</span></button><button class="row g8" data-tab="more" data-sub="sound"><span class="g t14">${esc(vName)}</span></button>${N.SOUNDS[voice] ? `<button class="play" style="margin-left:8px" data-act="play" data-v="${voice}">${playing === voice ? '❚❚' : '▶'}</button>` : ''}</div></div>`;
+  o += `<div class="lbl mt16">Apparence</div><div class="card pad14 mt8"><div class="row sb"><span class="t14">Langue</span><span class="chips"><span class="pill sm on">Français</span><span class="pill sm dim">عربي</span><span class="pill sm dim">EN</span></span></div><div class="mut t11 mt4" style="text-align:right">Arabe et anglais : prochaine mise à jour</div>
+  <div class="row sb mt12"><span class="t14">Thème</span><span class="row g8">${THEMES.map(([k, l, c]) => `<button class="swatch ${st.theme === k ? 'on' : ''}" style="background:${c}" data-act="theme" data-v="${k}" aria-label="${l}"></button>`).join('')}</span></div><div class="mut t12 mt4" style="text-align:right">${(THEMES.find((x) => x[0] === st.theme) || THEMES[0])[1]}</div></div>`;
+  o += `<div class="lbl mt16">Outils</div><div class="card mt8 slist">${row('ram', 'moon', 'Ramadan', rama ? `Imsakiya du mois · ${rama}` : 'Imsakiya du mois')}${row('cal', 'cal', 'Calendrier hégirien', 'Aïd et dates clés')}${row('tasbih', 'beads', 'Tasbih', 'Compteur')}${row('notif', 'bell', 'Notifications en détail', "Rappel d'iqama par prière")}
+  ${isRamadan() ? '' : `<button class="srow" data-act="rprev">${svg('moon', 20, 'var(--t)')}<div class="f1 tl"><div class="t14">Aperçu du mode Ramadan</div><div class="mut t12">Découvrir l'écran avant le mois</div></div>${sw(st.ramPreview)}</button>`}</div>`;
+  if (st.m && st.m.donationUrl) o += `<button class="card don mt12" data-act="don">${svg('heart', 22, '#e9b955')}<div class="f1"><div class="t15 b5">Faire un don</div><div class="mut t12">${esc(st.m.name)}</div></div><span class="g">›</span></button>`;
+  const fresh = st.m && st.m.fetchedAt;
+  o += `<div class="lbl mt16">Hors ligne et vie privée</div><div class="card pad14 mt8"><div class="row sb"><span class="row g8">${svg(st.m && st.m.offline ? 'info' : 'check', 18, st.m && st.m.offline ? '#ffcf8a' : 'var(--t)')}<span class="t14">${st.m && st.m.offline ? 'Hors ligne · horaires enregistrés' : 'Horaires à jour'}</span></span><button class="row g8 mut t12" data-act="refresh">${fresh ? ago(fresh) : ''} ${svg('refresh', 16)}</button></div>
+  <div class="row g8 mt10">${svg('check', 18, 'var(--t)')}<span class="t14">Coran disponible sans internet</span></div>
+  <div class="row g8 mt10">${svg('check', 18, 'var(--t)')}<span class="t14">Aucune donnée personnelle collectée</span></div>
+  <div class="mut t12 mt8">Aucune publicité, aucun suivi. Votre position sert seulement à la Qibla et aux mosquées proches, sur votre téléphone.</div></div>`;
+  o += `<div class="card pad14 mt12 row g12">${LOGO(30)}<div class="f1"><div class="t14 b5">Nidaa</div><div class="mut t12">Les horaires réels de votre mosquée.</div></div><div class="mut t12">v1.1</div></div>`;
+  return o;
 }
 function sw(on) { return `<span class="sw ${on ? 'on' : ''}"><i></i></span>`; }
 function notifView() {
@@ -275,12 +302,60 @@ function notifView() {
   ${E.PRAYERS.map((k) => { const s = n[k] || {}, on = s.on !== false, rem = s.reminder ?? 10; return `<div class="card pad14 mt10"><button class="row g10 w100" data-act="non" data-k="${k}">${pic(k, 26)}<div class="f1 t15 b5 tl">${E.NAMES[k].fr} <span class="ar g">${E.NAMES[k].ar}</span></div>${sw(on)}</button>${on ? `<div class="chips mt8"><span class="mut t12">Rappel avant l'iqama :</span>${[0, 5, 10, 15].map((v) => `<button class="pill sm ${rem === v ? 'on' : ''}" data-act="rem" data-k="${k}" data-v="${v}">${v ? v + ' min' : 'non'}</button>`).join('')}</div>` : ''}</div>`; }).join('')}
   <div class="card pad14 mt10"><button class="row g10 w100" data-act="kahf"><div class="f1 tl"><div class="t15 b5">Al-Kahf le vendredi</div><div class="mut t12">Rappel à 9:00</div></div>${sw(n.kahf !== false)}</button></div>`;
 }
-function qiblaView() {
-  const p = st.pos || (st.m ? { lat: st.m.latitude, lng: st.m.longitude } : { lat: 11.588, lng: 43.145 });
-  const q = E.qibla(p.lat, p.lng), d = Math.round(E.distKm(p.lat, p.lng, 21.4225, 39.8262)), hd = st.heading;
-  const rot = hd == null ? q : q - hd, ok = hd != null && Math.abs(((rot + 540) % 360) - 180) < 4;
-  return `${header('Qibla', true)}<div class="card qb ${ok ? 'ok' : ''}"><svg width="300" height="300" viewBox="0 0 300 300"><g id="rose" transform="rotate(${hd == null ? 0 : -hd} 150 150)"><circle cx="150" cy="150" r="128" fill="none" stroke="rgba(233,185,85,.3)" stroke-width="2"/><circle cx="150" cy="150" r="106" fill="none" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 6"/>${['N', 'E', 'S', 'O'].map((t, i) => { const a = (i * 90 - 90) * Math.PI / 180; return `<text x="${150 + 142 * Math.cos(a)}" y="${156 + 142 * Math.sin(a)}" fill="${t === 'N' ? '#ff9f8a' : '#a9b8dc'}" font-size="15" text-anchor="middle">${t}</text>`; }).join('')}<g transform="rotate(${q} 150 150)"><path d="M150 34 L162 150 L150 166 L138 150Z" fill="#e9b955"/><path d="M150 266 L162 150 L138 150Z" fill="rgba(255,255,255,.18)"/><rect x="139" y="14" width="22" height="22" rx="3" fill="#111" stroke="#e9b955" stroke-width="2"/></g></g><circle cx="150" cy="150" r="6" fill="#fff"/></svg>
-  <div class="t15 mt8">La Mecque · <b class="g2">${Math.round(q)}°</b> · ${d.toLocaleString('fr-FR')} km</div><div class="mut t12 mt4">${hd == null ? 'Boussole indisponible : orientez-vous avec l\'angle depuis le nord.' : ok ? 'Vous êtes face à la Qibla' : 'Tournez le téléphone jusqu\'à aligner la flèche dorée'}</div></div>`;
+// ---------- Qibla ----------
+const MECCA = [21.4225, 39.8262];
+function qPos() {
+  if (st.pos) return { lat: st.pos.lat, lng: st.pos.lng, src: 'Position du téléphone' };
+  if (st.m && st.m.latitude != null && !noPos(st.m)) return { lat: +st.m.latitude, lng: +st.m.longitude, src: st.m.name };
+  return { lat: 11.588, lng: 43.145, src: 'Djibouti' };
+}
+const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+function qState() {
+  const p = qPos(), q = E.qibla(p.lat, p.lng), hd = st.heading;
+  if (hd == null) return { q, hd, ok: false, msg: 'Boussole indisponible : orientez-vous avec l\'angle depuis le nord.', cls: '' };
+  const d = angDiff(q, hd), ok = Math.abs(d) < 4;
+  return { q, hd, ok, msg: ok ? `${svg('check', 18)} Vous êtes face à la Qibla` : `Tournez ${Math.abs(Math.round(d))}° vers la ${d > 0 ? 'droite' : 'gauche'}`, sub: ok ? 'Gardez le téléphone à plat' : 'Le téléphone à plat, haut vers l\'avant' };
+}
+function qAcc() {
+  const H = st.hdRaw; if (st.heading == null) return '';
+  if (st.hdAcc != null) { const a = st.hdAcc; return a < 0 ? accTxt(99) : accTxt(a / 2); }
+  if (H.length < 6) return accTxt(0);
+  let sx = 0, sy = 0; for (const h of H) { sx += Math.cos(h * Math.PI / 180); sy += Math.sin(h * Math.PI / 180); }
+  const R = Math.sqrt(sx * sx + sy * sy) / H.length, sd = Math.sqrt(-2 * Math.log(Math.max(R, 1e-6))) * 180 / Math.PI;
+  return accTxt(sd);
+}
+function accTxt(sd) { const lv = sd <= 4 ? ['bonne', 'var(--t)'] : sd <= 10 ? ['moyenne', '#ffcf8a'] : ['faible', '#ff9f8a']; return `<span>${svg('compass', 16, lv[1])} Précision : <b style="color:${lv[1]};font-weight:500">${lv[0]}</b></span><span>${lv[0] === 'bonne' ? 'Loin du métal et des aimants' : 'Calibrer : faites un « 8 » avec le téléphone'}</span>`; }
+function qiblaTab() {
+  const p = qPos(), q = E.qibla(p.lat, p.lng), dist = Math.round(E.distKm(p.lat, p.lng, MECCA[0], MECCA[1]) / 10) * 10, S = qState();
+  let o = `<div class="top"><div class="row sb"><div class="mw0"><h1 class="h1">Qibla</h1><div class="mut t12 ell">${svg('map', 14)} ${esc(p.src)}</div></div><div class="qseg"><button class="${st.kMode === 'compass' ? 'on' : ''}" data-act="kmode" data-v="compass">Boussole</button><button class="${st.kMode === 'map' ? 'on' : ''}" data-act="kmode" data-v="map">Carte</button></div></div></div>`;
+  o += `<div class="ctr mt8"><div class="kdeg">${Math.round(q)}°</div><div class="mut t13">vers La Mecque · ${dist.toLocaleString('fr-FR')} km</div></div>`;
+  if (st.kMode === 'map') o += `<div id="qmap" class="map" style="height:320px"></div><div class="mut t12 mt8 ctr">La ligne dorée montre la direction de la Kaaba depuis votre position.</div>`;
+  else {
+    let ticks = ''; for (let i = 0; i < 72; i++) { const a = i * 5, big = a % 30 === 0; ticks += `<line x1="150" y1="${big ? 30 : 33}" x2="150" y2="40" stroke="${big ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.16)'}" stroke-width="${big ? 2 : 1}" transform="rotate(${a} 150 150)"/>`; }
+    o += `<div class="kwrap ${S.ok ? 'ok' : ''}" id="kwrap"><svg width="290" height="290" viewBox="0 0 300 300"><path d="M150 4 L158 18 L142 18Z" fill="var(--t)" id="ktop"/><g id="rose" transform="rotate(${S.hd == null ? 0 : -S.hd} 150 150)"><circle cx="150" cy="150" r="126" fill="rgba(6,14,36,.55)" stroke="rgba(233,185,85,.35)" stroke-width="2"/>${ticks}${['N', 'E', 'S', 'O'].map((t, i) => `<text x="150" y="62" fill="${t === 'N' ? '#ff9f8a' : '#a9b8dc'}" font-size="16" font-weight="600" text-anchor="middle" transform="rotate(${i * 90} 150 150)">${t}</text>`).join('')}<g transform="rotate(${q} 150 150)"><path d="M150 52 L163 150 L150 162 L137 150Z" fill="#e9b955"/><path d="M150 248 L163 150 L137 150Z" fill="rgba(255,255,255,.14)"/><g transform="translate(136 6)"><rect width="28" height="28" rx="4" fill="#0b0b0b" stroke="#e9b955" stroke-width="2"/><rect y="8" width="28" height="4" fill="#e9b955"/></g></g></g><circle cx="150" cy="150" r="9" fill="#0b1c46" stroke="#e9b955" stroke-width="2.5"/></svg></div>`;
+    o += `<div class="card kok ${S.ok ? 'on' : ''}" id="kok"><div class="t15 b5" id="kmsg">${S.msg}</div>${S.sub ? `<div class="mut t12 mt2" id="ksub">${S.sub}</div>` : ''}</div><div class="kacc" id="kacc">${qAcc()}</div>`;
+  }
+  if (st.m && st.days) {
+    const nx = E.nextPrayer(st.days, new Date(), tz());
+    if (nx) { const jum = nx.key === 'dhuhr' && nx.day.friday; o += `<button class="card pad14 mt10 row sb tl w100" data-tab="home"><div class="mw0"><div class="mut t12 ell">Prochaine prière · ${esc(st.m.name)}</div><div class="t15 mt2">${jum ? "Jumu'a" : E.NAMES[nx.key].fr} <b class="g2">${nx.day.times[nx.key]}</b> <span class="mut t12">· iqama ${nx.day.iqama[nx.key]}</span></div></div><div class="g t15" data-to="${(nx.phase === 'before' ? nx.adhan : nx.iqama).getTime()}">${E.fmtDur((nx.phase === 'before' ? nx.adhan : nx.iqama) - new Date())}</div></button>`; }
+  }
+  return o;
+}
+let qmap = null;
+function initQMap() {
+  const el = $('#qmap'); if (!el) return;
+  try {
+    if (qmap) { qmap.remove(); qmap = null; }
+    const p = qPos(); qmap = L.map(el, { zoomControl: false, attributionControl: true });
+    const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: '© Esri · © OpenStreetMap' }).addTo(qmap);
+    let bad = 0; esri.on('tileerror', () => { if (++bad === 4) { qmap.removeLayer(esri); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(qmap); } });
+    const r = Math.PI / 180, la1 = p.lat * r, lo1 = p.lng * r, la2 = MECCA[0] * r, lo2 = MECCA[1] * r, dd = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2)), pts = [];
+    for (let i = 0; i <= 48; i++) { const f = i / 48, A = Math.sin((1 - f) * dd) / Math.sin(dd || 1e-9), B = Math.sin(f * dd) / Math.sin(dd || 1e-9), x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2), y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2), z = A * Math.sin(la1) + B * Math.sin(la2); pts.push([Math.atan2(z, Math.sqrt(x * x + y * y)) / r, Math.atan2(y, x) / r]); }
+    L.polyline(pts, { color: '#e9b955', weight: 3, dashArray: '8 8' }).addTo(qmap);
+    L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#4fb3ff', fillOpacity: 1 }).addTo(qmap);
+    L.marker(MECCA, { icon: L.divIcon({ className: 'kaabapin', html: '<i></i>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(qmap);
+    qmap.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
+  } catch {}
 }
 function calView() {
   const off = (st.m && st.m.prayerConfig && st.m.prayerConfig.hijriOffsetDays) || 0, t = today(), h = E.hijri(t, off);
@@ -296,13 +371,19 @@ function tasbihView() {
 }
 
 // ---------- rendu & évènements ----------
+const coran = createCoran({ store: S, esc, svg, render: () => render(), ramStart, today, addDays: E.addDays, arDigits: E.arDigits, frDay: (d) => { const f = frDate(d); return `${f.d} ${MOIS[f.m - 1]}`; }, open: N.open });
+function keepRender() { const sc = $('#scr'), y = sc ? sc.scrollTop : 0; render(); const s2 = $('#scr'); if (s2) s2.scrollTop = y; }
 function render() {
   const app = $('#app');
+  document.body.dataset.th = st.theme;
   if (!st.main) { app.className = 'onbw'; app.innerHTML = onboarding(); bindSearch(); return; }
-  const V = { home, times, events: eventsView, ramadan: ramadanView, mosques: mosquesView, more }[st.tab] || home;
+  const V = { home, times, events: eventsView, ramadan: ramadanView, mosques: mosquesView, coran: coran.view, qibla: qiblaTab, more }[st.tab] || home;
   app.className = '';
-  app.innerHTML = `<main class="scr" id="scr">${V()}</main>${tabbar()}`;
+  const mini = coran.mini();
+  app.innerHTML = `<main class="scr ${mini ? 'withmini' : ''}" id="scr">${V()}</main>${mini}${tabbar()}`;
   if (st.tab === 'mosques' && st.sub !== 'detail') { bindSearch(); setTimeout(initMap, 0); }
+  if (st.tab === 'coran') coran.afterRender();
+  if (st.tab === 'qibla') { startCompass(); if (st.kMode === 'map') setTimeout(initQMap, 0); }
 }
 let qT = null;
 function bindSearch() {
@@ -319,7 +400,13 @@ function updRes() { const r = $('#res'); if (r) r.innerHTML = resultList(st.sear
 document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-tab],[data-act]'); if (!t) return;
   const a = t.dataset.act;
-  if (t.dataset.tab) { st.tab = t.dataset.tab; st.sub = t.dataset.sub || null; render(); $('#scr') && ($('#scr').scrollTop = 0); if (st.sub === 'qibla') startCompass(); return; }
+  if (a && a[0] === 'q') { if (a === 'qopen' && st.tab !== 'coran') { st.tab = 'coran'; st.sub = null; } if (coran.act(a, t)) return; }
+  if (t.dataset.tab) { st.tab = t.dataset.tab; st.sub = t.dataset.sub || null; if (st.sub === 'qibla') { st.tab = 'qibla'; st.sub = null; } render(); $('#scr') && ($('#scr').scrollTop = 0); return; }
+  if (a === 'kmode') { st.kMode = t.dataset.v; render(); return; }
+  if (a === 'theme') { st.theme = t.dataset.v; S.set('theme', st.theme); const y = $('#scr') ? $('#scr').scrollTop : 0; render(); $('#scr') && ($('#scr').scrollTop = y); return; }
+  if (a === 'refresh') { loadMain(true); return; }
+  if (a === 'iqon') { const k = t.dataset.k, s = st.notif[k] || {}; if (s.on === false) return; s.reminder = (s.reminder ?? 10) > 0 ? 0 : remAll(); st.notif[k] = s; S.set('notif', st.notif); keepRender(); reschedule(); return; }
+  if (a === 'remall') { const v = +t.dataset.v; st.notif.remAll = v; for (const k of E.PRAYERS) { const s = st.notif[k] || {}; if ((s.reminder ?? 10) > 0) s.reminder = v; st.notif[k] = s; } S.set('notif', st.notif); keepRender(); reschedule(); return; }
   if (a === 'back') { st.sub = null; st.detail = null; render(); return; }
   if (a === 'near') { const p = await N.position(); if (!p) { st.search.error = 'Position indisponible. Autorisez la localisation ou cherchez par nom.'; updRes(); return; } st.pos = p; S.set('pos', p); doSearch({ lat: p.lat, lng: p.lng, radiusKm: 15 }); return; }
   if (a === 'fav') { ev.stopPropagation(); const s = t.dataset.slug, i = st.favs.findIndex((f) => f.slug === s); if (i >= 0) st.favs.splice(i, 1); else st.favs.push({ slug: s, name: t.dataset.name, nameAr: t.dataset.namear || null }); S.set('favs', st.favs); if (!st.main) { const m = st.search.list.find((x) => x.slug === s) || { slug: s, name: t.dataset.name }; setMain(m); } else render(); return; }
@@ -332,12 +419,12 @@ document.addEventListener('click', async (ev) => {
   if (a === 'tv') { st.timesView = t.dataset.v; st.monthOff = 0; render(); return; }
   if (a === 'mo') { st.monthOff += +t.dataset.d; render(); return; }
   if (a === 'evf') { st.evFilter = t.dataset.v; render(); return; }
-  if (a === 'bell' || a === 'non') { const k = t.dataset.k, s = st.notif[k] || {}; s.on = s.on === false; st.notif[k] = s; S.set('notif', st.notif); render(); reschedule(); return; }
+  if (a === 'bell' || a === 'non') { const k = t.dataset.k, s = st.notif[k] || {}; s.on = s.on === false; st.notif[k] = s; S.set('notif', st.notif); keepRender(); reschedule(); return; }
   if (a === 'rem') { const k = t.dataset.k, s = st.notif[k] || {}; s.reminder = +t.dataset.v; st.notif[k] = s; S.set('notif', st.notif); render(); reschedule(); return; }
-  if (a === 'kahf') { st.notif.kahf = st.notif.kahf === false; S.set('notif', st.notif); render(); reschedule(); return; }
+  if (a === 'kahf') { st.notif.kahf = st.notif.kahf === false; S.set('notif', st.notif); keepRender(); reschedule(); return; }
   if (a === 'tap') { st.tasbih = st.tasbih >= 100 ? 0 : st.tasbih + 1; S.set('tasbih', st.tasbih); if (navigator.vibrate) navigator.vibrate([33, 66, 100].includes(st.tasbih) ? 120 : 12); render(); return; }
   if (a === 'treset') { st.tasbih = 0; S.set('tasbih', 0); render(); return; }
-  if (a === 'rprev') { st.ramPreview = !st.ramPreview; S.set('ramPreview', st.ramPreview); pushWidgets(); if (!ramOn() && st.tab === 'ramadan') st.tab = 'home'; render(); return; }
+  if (a === 'rprev') { st.ramPreview = !st.ramPreview; S.set('ramPreview', st.ramPreview); pushWidgets(); if (!ramOn() && st.tab === 'ramadan') st.tab = 'home'; keepRender(); return; }
   if (a === 'rodd') { st.ramOdd = t.dataset.v === '1'; render(); return; }
   if (a === 'rshare') { const txt = ramText(); if (navigator.share) { navigator.share({ text: txt }).catch(() => {}); } else N.open('https://wa.me/?text=' + encodeURIComponent(txt)); return; }
   if (a === 'voice') { st.notif.voice = t.dataset.v; S.set('notif', st.notif); render(); reschedule(); return; }
@@ -352,8 +439,23 @@ document.addEventListener('change', (ev) => {
 let compassOn = false;
 function startCompass() {
   if (compassOn) return; compassOn = true;
-  N.position().then((p) => { if (p) { st.pos = p; S.set('pos', p); if (st.sub === 'qibla') render(); } });
-  const h = (e) => { let v = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? 360 - e.alpha : null; if (v == null) return; st.heading = v; if (st.sub === 'qibla') { const r = $('#rose'); if (r) { const q = E.qibla((st.pos || st.m || {}).lat || (st.m && st.m.latitude) || 11.588, (st.pos || {}).lng || (st.m && st.m.longitude) || 43.145); r.setAttribute('transform', `rotate(${-v} 150 150)`); const ok = Math.abs((((q - v) + 540) % 360) - 180) < 4; $('.qb') && $('.qb').classList.toggle('ok', ok); } } };
+  N.position().then((p) => { if (p) { st.pos = p; S.set('pos', p); if (st.tab === 'qibla') keepRender(); } });
+  let lastUi = 0, firstSeen = false;
+  const h = (e) => {
+    const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? 360 - e.alpha : null; if (v == null) return;
+    if (e.webkitCompassAccuracy != null) st.hdAcc = e.webkitCompassAccuracy;
+    st.hdRaw.push(v); if (st.hdRaw.length > 20) st.hdRaw.shift();
+    // lissage circulaire : l'aiguille ne tremble pas
+    st.heading = st.heading == null ? v : (st.heading + angDiff(v, st.heading) * 0.25 + 360) % 360;
+    if (st.tab !== 'qibla') return;
+    if (!firstSeen) { firstSeen = true; if (!$('#rose') || !$('#kmsg')) { keepRender(); return; } }
+    const r = $('#rose'); if (r) r.setAttribute('transform', `rotate(${-st.heading} 150 150)`);
+    const now = Date.now(); if (now - lastUi < 250) return; lastUi = now;
+    const Sx = qState(), w = $('#kwrap'), k = $('#kok'), m = $('#kmsg'), sb = $('#ksub'), ac = $('#kacc');
+    if (w) w.classList.toggle('ok', Sx.ok); if (k) k.classList.toggle('on', Sx.ok); if (m) m.innerHTML = Sx.msg; if (sb && Sx.sub) sb.textContent = Sx.sub; if (ac) ac.innerHTML = qAcc();
+    if (Sx.ok && !st.kOk && navigator.vibrate) navigator.vibrate([60, 60, 60]);
+    st.kOk = Sx.ok;
+  };
   window.addEventListener('deviceorientationabsolute', h); window.addEventListener('deviceorientation', h);
 }
 // Tick : compte à rebours chaque seconde sans tout redessiner
@@ -368,11 +470,12 @@ setInterval(() => {
 }, 1000);
 // Mise à jour : à l'ouverture, au retour dans l'app, et toutes les 2 min si la version change
 N.onResume(() => loadMain(true));
-N.onBack(() => { if (st.sub) { st.sub = null; st.detail = null; render(); } else if (st.tab !== 'home') { st.tab = 'home'; render(); } });
+N.onBack(() => { if (st.tab === 'coran' && coran.back()) return; if (st.sub) { st.sub = null; st.detail = null; render(); } else if (st.tab !== 'home') { st.tab = 'home'; render(); } });
 let ver = null;
 setInterval(async () => { if (!st.main || document.hidden) return; const v = await API.version(st.main.slug); if (v != null && ver != null && v !== ver) loadMain(true); if (v != null) ver = v; }, 120000);
 // Styles du mode Ramadan et du son intégrés ici : l'écran reste correct même si app.css n'est pas à jour
 (() => { try { const el = document.createElement('style'); el.textContent = '.rban{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,rgba(233,185,85,.22),rgba(233,185,85,.06));border:1px solid rgba(233,185,85,.35);border-radius:16px;padding:9px 12px;font-size:14px}.rhero{margin-top:12px;text-align:center;padding:18px 16px 14px;position:relative;overflow:hidden;border-radius:26px}.rhero .lant{position:absolute;top:-4px;left:20px;width:24px}.rhero .lant.r{left:auto;right:20px;top:4px}.rhero .cd{margin-top:2px}.rhero .ar{font-size:19px}.rbar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);margin:12px 4px 6px;position:relative}.rbar b{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#86b2ff,#e9b955)}.rbar i{position:absolute;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#ffd98a;box-shadow:0 0 12px #e9b955}.rtr{grid-template-columns:96px repeat(4,1fr)}.rtr.n4{grid-template-columns:110px repeat(3,1fr)}.rtr span:first-child{white-space:nowrap}.voice{display:flex;align-items:center;gap:8px;padding:9px 12px;margin-top:8px}.voice.on{border-color:var(--g);background:linear-gradient(160deg,rgba(233,185,85,.18),rgba(14,30,72,.5))}.rd{width:20px;height:20px;border-radius:50%;border:2px solid #6c7ca8;flex:none}.voice.on .rd{border-color:var(--g);box-shadow:inset 0 0 0 4px #0b1c46;background:var(--g)}.play{width:34px;height:34px;border-radius:50%;background:rgba(233,185,85,.15);border:1px solid rgba(233,185,85,.4);display:flex;align-items:center;justify-content:center;color:var(--g);font-size:12px;flex:none}.vrow{padding:8px 0;border-bottom:1px solid var(--l2)}.vrow:last-child{border:0}.vsel{background:rgba(6,14,36,.8);color:var(--g2);border:1px solid var(--ln);border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;max-width:170px}'; document.head.appendChild(el); } catch {} })();
+injectStyles();
 window.__nidaa = st;
 render(); loadMain(true);
 if (st.main) API.version(st.main.slug).then((v) => { ver = v; });
