@@ -401,7 +401,7 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-tab],[data-act]'); if (!t) return;
   const a = t.dataset.act;
   if (a && a[0] === 'q') { if (a === 'qopen' && st.tab !== 'coran') { st.tab = 'coran'; st.sub = null; } if (coran.act(a, t)) return; }
-  if (t.dataset.tab) { st.tab = t.dataset.tab; st.sub = t.dataset.sub || null; if (st.sub === 'qibla') { st.tab = 'qibla'; st.sub = null; } render(); $('#scr') && ($('#scr').scrollTop = 0); return; }
+  if (t.dataset.tab) { st.tab = t.dataset.tab; st.sub = t.dataset.sub || null; if (st.sub === 'qibla') { st.tab = 'qibla'; st.sub = null; } render(); if (st.tab !== 'coran') $('#scr') && ($('#scr').scrollTop = 0); return; }
   if (a === 'kmode') { st.kMode = t.dataset.v; render(); return; }
   if (a === 'theme') { st.theme = t.dataset.v; S.set('theme', st.theme); const y = $('#scr') ? $('#scr').scrollTop : 0; render(); $('#scr') && ($('#scr').scrollTop = y); return; }
   if (a === 'refresh') { loadMain(true); return; }

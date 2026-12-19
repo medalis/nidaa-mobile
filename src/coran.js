@@ -6,9 +6,9 @@ const BISM = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّح�
 
 export function createCoran(ctx) {
   const { store, esc, svg } = ctx;
-  const Q = Object.assign({ pos: null, kp: null, goal: null, log: null, bm: [], tr: true, fs: 27, rec: RECS[0][0], mode: 'lire', list: 's' }, store.get('quran', {}));
-  const save = () => store.set('quran', { pos: Q.pos, kp: Q.kp, goal: Q.goal, log: Q.log, bm: Q.bm, tr: Q.tr, fs: Q.fs, rec: Q.rec, mode: Q.mode, list: Q.list });
-  const V = { view: 'home', rs: 1, ra: 1, q: '', sel: null, goalOpen: false, err: null };
+  const Q = Object.assign({ pos: null, kp: null, goal: null, log: null, bm: [], tr: true, fs: 27, rec: RECS[0][0], mode: 'lire', list: 's', rd: false }, store.get('quran', {}));
+  const save = () => store.set('quran', { pos: Q.pos, kp: Q.kp, goal: Q.goal, log: Q.log, bm: Q.bm, tr: Q.tr, fs: Q.fs, rec: Q.rec, mode: Q.mode, list: Q.list, rd: Q.rd });
+  const V = { view: 'home', rs: 1, ra: 1, q: '', sel: null, goalOpen: false, err: null, auto: false, flash: null };
   let D = null, OFF = null, loadingP = null;
   const A = { el: null, nxt: null, s: 0, a: 0, on: false, err: null };
 
@@ -58,6 +58,9 @@ export function createCoran(ctx) {
   function view() {
     if (V.err) return `<div class="top"><h1 class="h1">Coran</h1></div><div class="empty">${esc(V.err)}</div>`;
     if (!D) { load(); return `<div class="top"><h1 class="h1">Coran</h1></div><div class="empty" style="padding-top:120px">Ouverture du Coran…</div>`; }
+    // Reprise automatique : le fidèle retrouve le verset où il s'était arrêté (même après avoir fermé l'application)
+    if (V.view === 'home' && !V.auto && Q.rd && Q.pos && D.S[Q.pos.s - 1]) { V.auto = true; V.view = 'read'; V.rs = Q.pos.s; V.ra = Q.pos.a; V.scrollTo = Q.pos.a; V.flash = Q.pos.a; }
+    V.auto = true;
     return V.view === 'read' ? reader() : home();
   }
   function home() {
@@ -129,7 +132,7 @@ export function createCoran(ctx) {
     const els = sc.querySelectorAll('.qv'); let first = null; const L = log(); let ch = false;
     const kp0 = kpage();
     for (const el of els) { const r = el.getBoundingClientRect(); if (r.bottom < top) continue; if (r.top > bot) break; if (!first) first = el; const pg = +el.dataset.pg; if (!L.pages.includes(pg)) { L.pages.push(pg); ch = true; } if (pg > kpage() && pg <= kp0 + 2) { Q.kp = pg; ch = true; } }
-    if (first) { const [s, a] = first.dataset.qv.split(':').map(Number); if (!Q.pos || Q.pos.s !== s || Q.pos.a !== a) { Q.pos = { s, a }; ch = true; const pi = document.getElementById('qpgi'); if (pi) pi.textContent = `Page ${page(s, a)} · Juz ${juz(s, a)}`; } }
+    if (first) { const [s, a] = first.dataset.qv.split(':').map(Number); if (!Q.pos || Q.pos.s !== s || Q.pos.a !== a) { Q.pos = { s, a, t: Date.now() }; ch = true; const pi = document.getElementById('qpgi'); if (pi) pi.textContent = `Page ${page(s, a)} · Juz ${juz(s, a)}`; } }
     if (ch) save();
   }
   function afterRender() {
@@ -138,11 +141,38 @@ export function createCoran(ctx) {
     if (qq) { let t = null; qq.addEventListener('input', () => { V.q = qq.value; clearTimeout(t); t = setTimeout(() => { const el = document.getElementById('qlist'); if (el) el.innerHTML = listHtml(); }, 250); }); }
     if (V.view !== 'read') return;
     const sc = document.getElementById('scr'); if (!sc) return;
-    if (V.scrollTo) { const el = document.getElementById(`qv${V.rs}-${V.scrollTo}`); if (el && V.scrollTo > 1) sc.scrollTop = el.offsetTop - 96; else sc.scrollTop = 0; V.scrollTo = null; }
+    const target = V.scrollTo || (Q.pos && Q.pos.s === V.rs ? Q.pos.a : null), flash = V.flash;
+    V.scrollTo = null; V.flash = null;
+    let moved = false;
+    if (target) {
+      goVerse(sc, V.rs, target);
+      // le texte arabe (police Amiri Quran) peut finir de charger après : on recale tant que le fidèle n'a pas bougé
+      const again = () => { if (!moved && document.getElementById('scr') === sc) goVerse(sc, V.rs, target); };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+      setTimeout(again, 300); setTimeout(again, 900);
+      if (flash) showResume(V.rs, flash);
+    }
+    const mark = () => { moved = true; };
+    sc.addEventListener('touchstart', mark, { passive: true, once: true }); sc.addEventListener('wheel', mark, { passive: true, once: true });
     sc.addEventListener('scroll', () => { clearTimeout(scT); scT = setTimeout(track, 350); }, { passive: true });
-    setTimeout(track, 400);
+    setTimeout(track, 1200);
   }
-  function open(s, a) { V.view = 'read'; V.rs = s; V.ra = a; V.scrollTo = a; V.sel = null; if (Q.mode === 'ecouter') play(s, a, true); ctx.render(); }
+  // place le verset juste sous l'en-tête du lecteur
+  function goVerse(sc, s, a) {
+    const el = document.getElementById(`qv${s}-${a}`); if (!el) return;
+    if (a <= 1) { sc.scrollTop = 0; return; }
+    const h = document.querySelector('.qhdr'), hh = h ? h.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 64;
+    sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - hh - 6;
+  }
+  // repère doré sur le verset retrouvé + petit message « Reprise »
+  function showResume(s, a) {
+    const el = document.getElementById(`qv${s}-${a}`); if (el) { el.classList.add('qresume'); setTimeout(() => el.classList.remove('qresume'), 4000); }
+    let t = document.getElementById('qtoast'); if (t) t.remove();
+    t = document.createElement('div'); t.id = 'qtoast'; t.className = 'qtoast';
+    t.innerHTML = `${svg('bookmark', 16, 'var(--g)')}<span>Reprise · <b>${esc(sur(s)[1])}</b>, verset ${a}</span>`;
+    document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 2800); setTimeout(() => t.remove(), 3400);
+  }
+  function open(s, a) { V.view = 'read'; V.rs = s; V.ra = a; V.scrollTo = a; V.sel = null; Q.rd = true; save(); if (Q.mode === 'ecouter') play(s, a, true); ctx.render(); }
 
   // ---------- écoute ----------
   function mark() {
@@ -180,7 +210,7 @@ export function createCoran(ctx) {
       case 'qrec': Q.rec = t.dataset.v; save(); if (A.on) play(A.s, A.a); ctx.render(); return true;
       case 'qlist': Q.list = t.dataset.v; save(); { const el = document.getElementById('qlist'); if (el) el.innerHTML = listHtml(); } return true;
       case 'qopen': if (V.view === 'read' && V.rs === S) { V.ra = AY; const el = document.getElementById(`qv${S}-${AY}`); if (el) el.scrollIntoView({ block: 'start' }); if (Q.mode === 'ecouter' && !A.on) play(S, AY); return true; } open(S, AY); return true;
-      case 'qback': V.view = 'home'; V.sel = null; ctx.render(); return true;
+      case 'qback': track(); Q.rd = false; save(); V.view = 'home'; V.sel = null; ctx.render(); return true;
       case 'qgoal': V.goalOpen = !V.goalOpen; ctx.render(); return true;
       case 'qsetgoal': {
         const k = t.dataset.v, gi0 = goalInfo();
@@ -208,6 +238,10 @@ export function createCoran(ctx) {
     }
     return false;
   }
-  function back() { if (V.view === 'read') { V.view = 'home'; V.sel = null; ctx.render(); return true; } return false; }
+  function back() { if (V.view === 'read') { track(); Q.rd = false; save(); V.view = 'home'; V.sel = null; ctx.render(); return true; } return false; }
+  // sauvegarde immédiate quand l'application passe en arrière-plan ou se ferme
+  const flush = () => { if (V.view === 'read' && D) { clearTimeout(scT); track(); } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  window.addEventListener('pagehide', flush);
   return { view, act, afterRender, mini, back, load };
 }

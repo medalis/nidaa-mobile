@@ -22,6 +22,10 @@ const CSS = `
 .qpg{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--g);font-size:11px;letter-spacing:.12em;text-transform:uppercase}.qpg:before,.qpg:after{content:"";flex:1;height:1px;background:var(--ln)}
 .qv{padding:14px 4px;border-bottom:1px solid var(--l2);border-radius:12px;transition:background .3s}
 .qv.play{background:rgba(95,211,198,.12)}
+.qv.qresume{background:rgba(233,185,85,.14);box-shadow:inset 3px 0 0 var(--g);transition:background 1.2s,box-shadow 1.2s}
+.qtoast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:99px;background:rgba(6,12,32,.94);border:1px solid rgba(233,185,85,.45);color:#f4f6ff;font-size:13px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:qtIn .35s ease-out;transition:opacity .5s,transform .5s}
+.qtoast b{color:var(--g);font-weight:600}.qtoast.out{opacity:0;transform:translate(-50%,10px)}
+@keyframes qtIn{from{opacity:0;transform:translate(-50%,10px)}}
 .qar{font-family:QA,serif;direction:rtl;text-align:right;line-height:2.05;color:var(--fg)}
 .qn{color:var(--g);font-size:.8em;white-space:nowrap}
 .qbm{vertical-align:middle}
