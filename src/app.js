@@ -3,6 +3,7 @@ import * as API from './api.js';
 import * as N from './native.js';
 import { createCoran } from './coran.js';
 import { createAzkar } from './azkar.js';
+import { setLang } from './i18n.js';
 import { injectStyles } from './style-v11.js';
 import L from 'leaflet';
 
@@ -17,7 +18,7 @@ const st = {
   tab: 'home', sub: null, main: S.get('main', null), favs: S.get('favs', []), m: null, days: null,
   timesView: 'day', evFilter: 'all', notif: S.get('notif', {}), tasbih: S.get('tasbih', 0), heading: null, pos: S.get('pos', null),
   search: { q: '', list: S.get('lastSearch', []), loading: false }, detail: null, monthOff: 0, ramPreview: S.get('ramPreview', false), ramOdd: false,
-  theme: S.get('theme', 'nuit'), kMode: 'compass', hdRaw: [], kOk: false,
+  theme: S.get('theme', 'nuit'), lang: S.get('lang', 'fr'), lay: S.get('lay', 'arche'), layOpen: false, kMode: 'compass', hdRaw: [], kOk: false,
 };
 const THEMES = [['nuit', 'Nuit', '#16225a'], ['emeraude', 'Émeraude', '#1d6b55'], ['bordeaux', 'Bordeaux', '#7a2440'], ['amethyste', 'Améthyste', '#5a2c86']];
 
@@ -110,6 +111,38 @@ function heroBar(now, nx) {
   return `<div class="hpg"><b style="width:${(Math.max(0, Math.min(1, (now - from) / (to - from))) * 100).toFixed(1)}%"></b></div>`;
 }
 const dansTxt = (ms) => { const m = Math.max(1, Math.ceil(ms / 60e3)); return m >= 60 ? `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `dans ${m} min`; };
+const LAYI = {
+  grid: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#e9b955"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>',
+  arche: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 21V11c0-4 3.5-6.5 7-8.5 3.5 2 7 4.5 7 8.5v10"/><path d="M3 21h18"/></svg>',
+  cercle: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="3.5" r="1.6" fill="currentColor"/><circle cx="19.4" cy="16.2" r="1.6" fill="currentColor"/><circle cx="4.6" cy="16.2" r="1.6" fill="currentColor"/></svg>',
+  liste: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
+};
+function layMenu() {
+  return `<div class="laym"><div class="lbl">Disposition</div>${[['arche', 'Arche'], ['cercle', 'Cercle 360°'], ['liste', 'Liste']].map(([k, l]) => `<button class="${st.lay === k ? 'on' : ''}" data-act="lay" data-v="${k}"><span>${LAYI[k]}</span>${l}</button>`).join('')}</div>`;
+}
+// disposition « Cercle 360° » : la journée sur un cadran (midi en haut, minuit en bas)
+function dial360(D, nx, now, nar, nfr, cd, jum) {
+  const W = 354, H = 344, cx = W / 2, cy = 172, R = 112, z = tz();
+  const min = (d) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':'); return +p[0] * 60 + +p[1]; };
+  const hm = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
+  const P = (r, m) => { const a = Math.PI / 2 + (2 * Math.PI * m) / 1440; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const arc = (r, m0, m1) => { let d = (m1 - m0 + 1440) % 1440; const a = P(r, m0), b = P(r, m0 + d); return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}A${r} ${r} 0 ${d > 720 ? 1 : 0} 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}`; };
+  const nm = min(now);
+  let prev = null; for (const k of E.PRAYERS) { const m = hm(D.times[k]); if (m <= nm) prev = m; }
+  let g = `<svg class="d360" viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="dg3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a87a2c"/><stop offset="1" stop-color="#ffd98a"/></linearGradient><radialGradient id="dh3"><stop offset="0" stop-color="#2a4aa0" stop-opacity=".55"/><stop offset="1" stop-color="#0b1c46" stop-opacity="0"/></radialGradient></defs>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="${R - 6}" fill="url(#dh3)"/>`;
+  for (let i = 0; i < 96; i++) { const big = i % 4 === 0, a = P(R + (big ? 9 : 10), i * 15), b = P(R + 14, i * 15); g += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#e9b955" stroke-opacity="${big ? 0.45 : 0.15}"/>`; }
+  g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(233,185,85,.25)"/>`;
+  if (prev != null) g += `<path d="${arc(R, prev, nm)}" fill="none" stroke="url(#dg3)" stroke-width="3" stroke-linecap="round"/>`;
+  for (const k of E.ORDER) {
+    const m = hm(D.times[k]), p = P(R, m), l = P(R + 36, m), on = nx && nx.day.date === D.date && nx.key === k, past = m < nm && !on;
+    g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${on ? 6 : 4}" fill="${on ? '#ffd98a' : past ? '#e9b955' : '#0b1c46'}" stroke="#e9b955" stroke-width="1.5"/>`;
+    g += `<text x="${l[0].toFixed(1)}" y="${(l[1] - 3).toFixed(1)}" text-anchor="middle" font-size="12.5" font-family="Amiri,serif" font-weight="700" fill="${on ? '#ffd98a' : past ? '#6f7da3' : '#c9d3ef'}">${k === 'dhuhr' && D.friday ? 'الجمعة' : E.NAMES[k].ar}</text><text x="${l[0].toFixed(1)}" y="${(l[1] + 12).toFixed(1)}" text-anchor="middle" font-size="12" fill="${on ? '#ffd98a' : past ? '#6f7da3' : '#fff'}">${D.times[k]}</text>`;
+  }
+  const n = P(R, nm); g += `<circle cx="${n[0].toFixed(1)}" cy="${n[1].toFixed(1)}" r="10" fill="#ffd98a" opacity=".25"/><circle cx="${n[0].toFixed(1)}" cy="${n[1].toFixed(1)}" r="4" fill="#fff6dc"/></svg>`;
+  const iq = nx ? (jum ? `prière ${nx.day.iqama.dhuhr}` : `iqama ${nx.day.iqama[nx.key]}`) : '';
+  return `<div class="w360">${g}<div class="c360"><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="cal">${nar}</div><div class="cd" id="cd">${E.fmtDur(cd)}</div><div class="mut t13">${nfr} ${nx ? (nx.phase === 'iqama' ? '' : nx.day.times[nx.key]) : ''} · ${iq}</div></div></div>`;
+}
 function home() {
   if (!st.m || !st.days) return loading();
   const now = new Date(), D = st.days.find((d) => d.date === today()), nx = E.nextPrayer(st.days, now, tz());
@@ -117,10 +150,15 @@ function home() {
   const jum = nx && nx.key === 'dhuhr' && nx.day.friday;
   const nar = nx ? (jum ? 'الجمعة' : E.NAMES[nx.key].ar) : '', nfr = nx ? (jum ? "Jumu'a" : E.NAMES[nx.key].fr) : '';
   const cd = nx ? (nx.phase === 'before' ? nx.adhan - now : nx.iqama - now) : 0;
-  let o = `<div class="top"><div class="row g10">${LOGO(36)}<div class="f1 mw0"><div class="t17 b5 ell">${esc(st.m.name)}</div>${st.m.nameAr ? `<div class="ar g t17 ell">${esc(st.m.nameAr)}</div>` : ''}</div><button class="ib ring" data-tab="more" data-sub="notif">${svg('bell', 20, '#e9b955')}</button></div>
+  let o = `<div class="top"><div class="row g10">${LOGO(36)}<div class="f1 mw0"><div class="t17 b5 ell">${esc(st.m.name)}</div>${st.m.nameAr ? `<div class="ar g t17 ell">${esc(st.m.nameAr)}</div>` : ''}</div><button class="ib ring ${st.layOpen ? 'on' : ''}" data-act="layp" aria-label="Disposition">${LAYI.grid}</button><button class="ib ring" data-tab="more" data-sub="notif">${svg('bell', 20, '#e9b955')}</button></div>${st.layOpen ? layMenu() : ''}
   <div class="dline"><span><b class="g">${f.wd}</b> ${f.txt}</span><span class="ar g2">${E.arDigits(h.day)} ${h.ar} ${E.arDigits(h.year)}</span></div>${st.m.offline ? '<div class="off">Hors ligne · horaires enregistrés</div>' : ''}</div>`;
-  if (ramOn()) o += ramHome(D, now); else o += `<div class="hero"><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="cal">${nar}</div><div class="t17">${nfr} · ${nx && nx.phase === 'iqama' ? 'iqama à' : 'adhan à'} <b class="g2">${nx ? (nx.phase === 'iqama' ? nx.day.iqama[nx.key] : nx.day.times[nx.key]) : ''}</b></div><div class="cd" id="cd">${E.fmtDur(cd)}</div>${heroBar(now, nx)}<div class="mut t13 hrem">${nx ? (jum ? `prière ${nx.day.iqama.dhuhr}` : `iqama ${nx.day.iqama[nx.key]}`) : ''}${st.notif[nx && nx.key] && st.notif[nx.key].on === false ? '' : ` · ${svg('bell', 13, '#e9b955')} rappel activé`}</div></div>`;
-  o += `<div class="grid3">${E.ORDER.map((k) => { const n = nx && nx.day.date === D.date && nx.key === k, past = !n && E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && E.ORDER.indexOf(k) > E.ORDER.indexOf(nx.key)); const j = k === 'dhuhr' && D.friday; return `<div class="card mini ${n ? 'now' : ''} ${past ? 'past' : ''}">${n ? '<span class="nxt">PROCHAINE</span>' : ''}${pic(k, 22)}<div class="ar t18">${j ? 'الجمعة' : E.NAMES[k].ar}</div><div class="tt t22">${D.times[k]}</div><div class="miq">${k === 'shuruq' ? 'lever du soleil' : (j ? 'prière ' : 'iqama ') + D.iqama[k]}</div></div>`; }).join('')}</div>`;
+  const heroA = `<div class="hero"><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="cal">${nar}</div><div class="t17">${nfr} · ${nx && nx.phase === 'iqama' ? 'iqama à' : 'adhan à'} <b class="g2">${nx ? (nx.phase === 'iqama' ? nx.day.iqama[nx.key] : nx.day.times[nx.key]) : ''}</b></div><div class="cd" id="cd">${E.fmtDur(cd)}</div>${heroBar(now, nx)}<div class="mut t13 hrem">${nx ? (jum ? `prière ${nx.day.iqama.dhuhr}` : `iqama ${nx.day.iqama[nx.key]}`) : ''}${st.notif[nx && nx.key] && st.notif[nx.key].on === false ? '' : ` · ${svg('bell', 13, '#e9b955')} rappel activé`}</div></div>`;
+  const gridA = `<div class="grid3">${E.ORDER.map((k) => { const n = nx && nx.day.date === D.date && nx.key === k, past = !n && E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && E.ORDER.indexOf(k) > E.ORDER.indexOf(nx.key)); const j = k === 'dhuhr' && D.friday; return `<div class="card mini ${n ? 'now' : ''} ${past ? 'past' : ''}">${n ? '<span class="nxt">PROCHAINE</span>' : ''}${pic(k, 22)}<div class="ar t18">${j ? 'الجمعة' : E.NAMES[k].ar}</div><div class="tt t22">${D.times[k]}</div><div class="miq">${k === 'shuruq' ? 'lever du soleil' : (j ? 'prière ' : 'iqama ') + D.iqama[k]}</div></div>`; }).join('')}</div>`;
+  const listA = () => { const past = (k) => E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && nx.key === k); const rem = nx && nx.day.date === D.date ? (nx.phase === 'before' ? dansTxt(nx.adhan - now) : 'iqama ' + dansTxt(nx.iqama - now)) : ''; return `<div class="lay-l">${E.ORDER.map((k) => prayerRow(D, k, { now: nx && nx.day.date === D.date ? nx.key : null, past, rem })).join('')}</div>`; };
+  if (ramOn()) o += ramHome(D, now) + (st.lay === 'liste' ? listA() : gridA);
+  else if (st.lay === 'cercle') o += dial360(D, nx, now, nar, nfr, cd, jum);
+  else if (st.lay === 'liste') o += `<div class="card hl"><div><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="row g8" style="align-items:baseline"><span class="cal" style="font-size:34px">${nar}</span><span class="t15">${nfr}</span></div></div><div class="cd" id="cd" style="font-size:34px">${E.fmtDur(cd)}</div></div>` + listA();
+  else o += heroA + gridA;
   o += `<button class="card pad14 mt10 row sb tl w100" data-tab="times"><span class="row g10">${svg('cal', 20, '#e9b955')}<span class="t14">Horaires de la semaine et du mois</span></span><span class="g">›</span></button>`;
   if (ramOn()) o += `<button class="card pad14 mt8 row sb tl w100" data-tab="more" data-sub="ram"><span class="row g10">${svg('moon', 20, '#e9b955')}<span class="t14">Imsakiya du Ramadan</span></span><span class="g">›</span></button>`;
   const ev = events().filter((e) => e.date <= E.addDays(today(), 7)).slice(0, 3);
@@ -303,7 +341,7 @@ function settingsView() {
   o += `<div class="row sb srow2"><span class="t13 mut">Rappel avant l'iqama</span><span class="chips">${[5, 10, 15].map((v) => `<button class="pill sm ${remAll() === v ? 'on' : ''}" data-act="remall" data-v="${v}">${v} min</button>`).join('')}</span></div>`;
   o += `<button class="row sb srow2 w100 tl" data-act="kahf"><span class="t14">Al-Kahf le vendredi <span class="mut t12">· 9:00</span></span>${sw(n.kahf !== false)}</button>`;
   o += `<div class="row sb srow2"><button class="row g8 f1 tl" data-tab="more" data-sub="sound">${svg('sound', 20, 'var(--t)')}<span class="t14">Voix de l'adhan</span></button><button class="row g8" data-tab="more" data-sub="sound"><span class="g t14">${esc(vName)}</span></button>${N.SOUNDS[voice] ? `<button class="play" style="margin-left:8px" data-act="play" data-v="${voice}">${playing === voice ? '❚❚' : '▶'}</button>` : ''}</div></div>`;
-  o += `<div class="lbl mt16">Apparence</div><div class="card pad14 mt8"><div class="row sb"><span class="t14">Langue</span><span class="chips"><span class="pill sm on">Français</span><span class="pill sm dim">عربي</span><span class="pill sm dim">EN</span></span></div><div class="mut t11 mt4" style="text-align:right">Arabe et anglais : prochaine mise à jour</div>
+  o += `<div class="lbl mt16">Apparence</div><div class="card pad14 mt8"><div class="row sb"><span class="t14">Langue</span><span class="chips">${[['fr', 'Français'], ['ar', 'عربي'], ['en', 'English']].map(([k, l]) => `<button class="pill sm ${st.lang === k ? 'on' : ''}" data-act="lang" data-v="${k}" data-noi18n>${l}</button>`).join('')}</span></div>
   <div class="row sb mt12"><span class="t14">Thème</span><span class="row g8">${THEMES.map(([k, l, c]) => `<button class="swatch ${st.theme === k ? 'on' : ''}" style="background:${c}" data-act="theme" data-v="${k}" aria-label="${l}"></button>`).join('')}</span></div><div class="mut t12 mt4" style="text-align:right">${(THEMES.find((x) => x[0] === st.theme) || THEMES[0])[1]}</div></div>`;
   o += `<div class="lbl mt16">Outils</div><div class="card mt8 slist">${row('ram', 'moon', 'Ramadan', rama ? `Imsakiya du mois · ${rama}` : 'Imsakiya du mois')}${row('cal', 'cal', 'Calendrier hégirien', 'Aïd et dates clés')}${row('tasbih', 'beads', 'Tasbih', 'Compteur')}${row('notif', 'bell', 'Notifications en détail', "Rappel d'iqama par prière")}
   ${isRamadan() ? '' : `<button class="srow" data-act="rprev">${svg('moon', 20, 'var(--t)')}<div class="f1 tl"><div class="t14">Aperçu du mode Ramadan</div><div class="mut t12">Découvrir l'écran avant le mois</div></div>${sw(st.ramPreview)}</button>`}</div>`;
@@ -426,6 +464,9 @@ document.addEventListener('click', async (ev) => {
   if (a && a.startsWith('az')) { const r = azkar.click(a, t); if (r) { if (r === 'keep') keepRender(); else render(); return; } }
   if (a && a[0] === 'q') { if (a === 'qopen' && st.tab !== 'coran') { st.tab = 'coran'; st.sub = null; } if (coran.act(a, t)) return; }
   if (t.dataset.tab) { st.tab = t.dataset.tab; st.sub = t.dataset.sub || null; if (st.sub === 'qibla') { st.tab = 'qibla'; st.sub = null; } render(); if (st.tab !== 'coran') $('#scr') && ($('#scr').scrollTop = 0); return; }
+  if (a === 'lang') { st.lang = t.dataset.v; S.set('lang', st.lang); setLang(st.lang); keepRender(); return; }
+  if (a === 'layp') { st.layOpen = !st.layOpen; keepRender(); return; }
+  if (a === 'lay') { st.lay = t.dataset.v; st.layOpen = false; S.set('lay', st.lay); keepRender(); return; }
   if (a === 'kmode') { st.kMode = t.dataset.v; render(); return; }
   if (a === 'theme') { st.theme = t.dataset.v; S.set('theme', st.theme); const y = $('#scr') ? $('#scr').scrollTop : 0; render(); $('#scr') && ($('#scr').scrollTop = y); return; }
   if (a === 'refresh') { loadMain(true); return; }
@@ -500,6 +541,16 @@ setInterval(async () => { if (!st.main || document.hidden) return; const v = awa
 // Styles du mode Ramadan et du son intégrés ici : l'écran reste correct même si app.css n'est pas à jour
 (() => { try { const el = document.createElement('style'); el.textContent = '.rban{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,rgba(233,185,85,.22),rgba(233,185,85,.06));border:1px solid rgba(233,185,85,.35);border-radius:16px;padding:9px 12px;font-size:14px}.rhero{margin-top:12px;text-align:center;padding:18px 16px 14px;position:relative;overflow:hidden;border-radius:26px}.rhero .lant{position:absolute;top:-4px;left:20px;width:24px}.rhero .lant.r{left:auto;right:20px;top:4px}.rhero .cd{margin-top:2px}.rhero .ar{font-size:19px}.rbar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);margin:12px 4px 6px;position:relative}.rbar b{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#86b2ff,#e9b955)}.rbar i{position:absolute;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#ffd98a;box-shadow:0 0 12px #e9b955}.rtr{grid-template-columns:96px repeat(4,1fr)}.rtr.n4{grid-template-columns:110px repeat(3,1fr)}.rtr span:first-child{white-space:nowrap}.voice{display:flex;align-items:center;gap:8px;padding:9px 12px;margin-top:8px}.voice.on{border-color:var(--g);background:linear-gradient(160deg,rgba(233,185,85,.18),rgba(14,30,72,.5))}.rd{width:20px;height:20px;border-radius:50%;border:2px solid #6c7ca8;flex:none}.voice.on .rd{border-color:var(--g);box-shadow:inset 0 0 0 4px #0b1c46;background:var(--g)}.play{width:34px;height:34px;border-radius:50%;background:rgba(233,185,85,.15);border:1px solid rgba(233,185,85,.4);display:flex;align-items:center;justify-content:center;color:var(--g);font-size:12px;flex:none}.vrow{padding:8px 0;border-bottom:1px solid var(--l2)}.vrow:last-child{border:0}.vsel{background:rgba(6,14,36,.8);color:var(--g2);border:1px solid var(--ln);border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;max-width:170px}'; document.head.appendChild(el); } catch {} })();
 injectStyles();
+setLang(st.lang);
+// écran d'ouverture : logo Nidaa animé, puis fondu vers l'app
+(function splash() {
+  try {
+    const el = document.createElement('div'); el.id = 'splash';
+    el.innerHTML = `<div class="spl-glow"></div><div class="spl-pat"></div><div class="spl-c"><div class="spl-logo"><i></i><i></i>${LOGO(96)}</div><div class="spl-ar">نداء</div><div class="spl-fr">NIDAA</div><div class="spl-t">L'appel de votre mosquée</div></div>`;
+    document.body.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, 1900);
+  } catch {}
+})();
 window.__nidaa = st;
 render(); loadMain(true);
 if (st.main) API.version(st.main.slug).then((v) => { ver = v; });

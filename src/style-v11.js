@@ -125,5 +125,59 @@ body .tab.nv .tpill button i{display:none}
 .azn{flex:none;white-space:nowrap;display:flex!important;align-items:baseline;justify-content:center;gap:1px;min-width:62px;height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--g);color:var(--g2);font-size:16px;font-weight:500;display:grid;place-items:center;line-height:40px}
 .azn i{font-style:normal;font-size:12px;opacity:.7}
 .azd.done .azn{background:var(--g);border-color:var(--g)}
+
+/* dispositions de l'accueil */
+.top{position:relative}
+.ib.ring.on{background:rgba(233,185,85,.18);border-color:var(--g)}
+.top .row.g10>.ib.ring+.ib.ring{margin-left:-2px}
+.laym{position:absolute;right:0;top:52px;z-index:50;width:176px;padding:14px 12px 10px;border-radius:24px;background:rgba(14,26,64,.97);border:1px solid rgba(233,185,85,.3);box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(16px);animation:lmIn .18s ease-out}
+@keyframes lmIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.laym .lbl{margin:0 0 8px 6px}
+.laym button{display:flex;align-items:center;gap:12px;width:100%;padding:7px 6px;border-radius:16px;color:#c9d3ef;font-size:14px;text-align:left}
+.laym button span{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);color:#e9b955}
+.laym button.on{color:#fff;font-weight:500}.laym button.on span{background:linear-gradient(180deg,#ffd98a,#e9b955);color:#1a1306}
+.w360{position:relative;margin-top:8px}
+.d360 text{font-family:inherit}
+.c360{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none}
+.c360 .cal{font-size:40px;line-height:1.25}.c360 .cd{font-size:36px;margin:0}
+.hl{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;margin-top:14px;border-color:rgba(233,185,85,.5)}
+.hl .cd{margin:0}
+.lay-l{margin-top:4px}
+
+/* écran d'ouverture */
+#splash{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(90% 60% at 15% 55%,#2a3fb0 0%,rgba(42,63,176,0) 60%),radial-gradient(80% 50% at 90% 85%,#3a2a8a 0%,rgba(58,42,138,0) 60%),linear-gradient(180deg,#070d2a 0%,#0b1c46 50%,#050a1e 100%);transition:opacity .55s ease,transform .55s ease}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#splash .spl-pat{position:absolute;inset:-20%;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23e9b955' stroke-width='.8'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");animation:splP 12s linear infinite}
+@keyframes splP{to{transform:translate(56px,56px)}}
+#splash .spl-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(233,185,85,.22),rgba(233,185,85,0) 65%);animation:splG 2.4s ease-in-out infinite}
+@keyframes splG{50%{transform:scale(1.12);opacity:.7}}
+#splash .spl-c{position:relative;text-align:center;animation:splIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes splIn{from{opacity:0;transform:translateY(14px) scale(.92)}}
+#splash .spl-logo{position:relative;width:164px;height:164px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1f3c8a,#0a1840);border:2.5px solid #e9b955;box-shadow:0 0 0 8px rgba(233,185,85,.1),0 20px 50px rgba(0,0,0,.5)}
+#splash .spl-logo svg{margin-left:10px}
+#splash .spl-logo svg g path{opacity:.15;animation:nwave 1.6s ease-in-out infinite}
+#splash .spl-logo svg g path:nth-child(2){animation-delay:.25s}#splash .spl-logo svg g path:nth-child(3){animation-delay:.5s}
+#splash .spl-logo i{position:absolute;inset:-3px;border-radius:50%;border:2px solid #e9b955;opacity:0;animation:nhalo 1.6s ease-out infinite}
+#splash .spl-logo i+i{animation-delay:.8s}
+#splash .spl-ar{font-family:Amiri,serif;font-weight:700;font-size:44px;line-height:1.4;margin-top:22px;background:linear-gradient(180deg,#fff3cc,#e9b955 60%,#a87a2c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash .spl-fr{font-size:22px;font-weight:500;letter-spacing:.42em;margin:-4px 0 0 .42em;color:#fff}
+#splash .spl-t{font-size:13px;color:#a9b8dc;margin-top:12px;letter-spacing:.04em}
+
+/* arabe : pas d'espacement entre lettres (sinon les lettres se détachent), police lisible, sens de lecture */
+body[data-lang=ar]{font-family:'Noto Sans Arabic','Segoe UI',Tahoma,sans-serif}
+body[data-lang=ar] *{letter-spacing:0!important}
+body[data-lang=ar] .lbl,body[data-lang=ar] .k{text-transform:none;font-size:13px}
+body[data-lang=ar] .pnar,body[data-lang=ar] .arx{display:none}
+body[data-lang=ar] .aza{font-size:15px;font-family:Amiri,serif;font-weight:700}
+body[data-lang=ar] .cd,body[data-lang=ar] .tt,body[data-lang=ar] #cd,body[data-lang=ar] .azn{direction:ltr;unicode-bidi:isolate}
+body[data-lang=ar] .back svg,body[data-lang=ar] [data-act=back] svg,body[data-lang=ar] [data-act=azback] svg,body[data-lang=ar] [data-act=qback] svg{transform:scaleX(-1)}
+body[data-lang=ar] .laym{right:auto;left:0}
+body[data-lang=ar] .laym button{text-align:right}
+body[data-lang=ar] .mini .nxt{font-size:10px}
+body[data-lang=ar] .tab.nv .tlg svg{margin-left:5px}
+
+/* cases des prières dans l'ordre arabe (Fajr à droite), quelle que soit la langue */
+.grid3{direction:rtl}
+.grid3>*{direction:ltr}
 `;
 export function injectStyles() { try { const el = document.createElement('style'); el.id = 'nidaa-v11'; el.textContent = CSS; document.head.appendChild(el); } catch {} }

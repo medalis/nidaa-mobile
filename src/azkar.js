@@ -117,7 +117,7 @@ export function createAzkar(ctx) {
   function list() {
     const F = fav(), q = norm(A.q.trim());
     const L = q ? C.filter((c) => norm(c.fr).includes(q) || c.ar.includes(A.q.trim())) : C;
-    let o = `<div class="top"><div class="row sb"><h1 class="h1">Azkar</h1><span class="ar g2 t24">الأذكار</span></div>
+    let o = `<div class="top"><div class="row sb"><h1 class="h1">Azkar</h1><span class="ar g2 t24 arx">الأذكار</span></div>
     <label class="azq">${svg('search', 18, '#a9b8dc')}<input id="azq" placeholder="Rechercher une invocation…" value="${esc(A.q)}" autocomplete="off"></label></div>`;
     if (!q) {
       const FF = C.filter((c) => F.includes(c.id));
