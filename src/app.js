@@ -2,6 +2,7 @@ import * as E from './engine.js';
 import * as API from './api.js';
 import * as N from './native.js';
 import { createCoran } from './coran.js';
+import { createAzkar } from './azkar.js';
 import { injectStyles } from './style-v11.js';
 import L from 'leaflet';
 
@@ -70,9 +71,18 @@ function setMain(m) { st.main = { slug: m.slug, name: m.name, nameAr: m.nameAr |
 
 // ---------- écrans ----------
 function tabbar() {
-  const T = [['home', 'Horaires', 'clock'], ['coran', 'Coran', 'book'], ['mosques', 'Mosquées', 'mosque'], ['qibla', 'Qibla', 'kaaba'], ['more', 'Réglages', 'gear']];
+  const T = [['home', 'Horaires', 'clock'], ['coran', 'Coran', 'book'], ['azkar', 'Azkar', 'hands'], ['mosques', 'Mosquées', 'mosque'], ['qibla', 'Qibla', 'kaaba'], ['more', 'Réglages', 'gear']];
   const cur = ['times', 'events', 'ramadan'].includes(st.tab) ? 'home' : st.tab;
-  return `<nav class="tab">${T.map(([k, l, i]) => `<button data-tab="${k}" class="${cur === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
+  // barre flottante : logo rond = Horaires, puis une pilule avec les icônes pleines
+  const FI = {
+    book: '<path d="M2.5 5.2c3.2-1 6.3-.6 8.8 1.2v14.1c-2.5-1.5-5.6-1.9-8.8-1.1z"/><path d="M21.5 5.2c-3.2-1-6.3-.6-8.8 1.2v14.1c2.5-1.5 5.6-1.9 8.8-1.1z"/>',
+    mosque: '<path d="M12 2.5c.3 1 1.2 1.6 1.4 1.7C17 5.4 19.2 8.2 19.2 11.3H4.8c0-3.1 2.2-5.9 5.8-7.1.2-.1 1.1-.7 1.4-1.7z"/><path d="M3.8 12.6h16.4V21h-5.4v-3.8a2.8 2.8 0 0 0-5.6 0V21H3.8z"/>',
+    kaaba: '<path d="M12 2.3l8 4.3-8 2.8-8-2.8z"/><path d="M3.4 7.9l7.9 2.8v11L3.4 19z"/><path d="M20.6 7.9l-7.9 2.8v11l7.9-2.7z"/>',
+    hands: '<g><rect x="2.6" y="7.2" width="1.8" height="7" rx=".9"/><rect x="4.7" y="4.6" width="1.8" height="9" rx=".9"/><rect x="6.8" y="4" width="1.8" height="9.5" rx=".9"/><rect x="8.9" y="5.6" width="1.8" height="8" rx=".9"/><path d="M2.6 12.2h8.1v4.3c0 2.5-1.7 4.4-4.05 4.4S2.6 19 2.6 16.5z"/><path d="M10 14.2l1.5-3.4c.3-.7 1.3-.45 1.2.3l-.55 4.6z"/></g><g transform="matrix(-1 0 0 1 24 0)"><rect x="2.6" y="7.2" width="1.8" height="7" rx=".9"/><rect x="4.7" y="4.6" width="1.8" height="9" rx=".9"/><rect x="6.8" y="4" width="1.8" height="9.5" rx=".9"/><rect x="8.9" y="5.6" width="1.8" height="8" rx=".9"/><path d="M2.6 12.2h8.1v4.3c0 2.5-1.7 4.4-4.05 4.4S2.6 19 2.6 16.5z"/><path d="M10 14.2l1.5-3.4c.3-.7 1.3-.45 1.2.3l-.55 4.6z"/></g>',
+    gear: '<path fill-rule="evenodd" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z"/>',
+  };
+  const ic = (i) => `<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor">${FI[i === 'clock' ? 'book' : i]}</svg>`;
+  return `<nav class="tab nv"><button data-tab="home" class="tlg ${cur === 'home' ? 'on' : ''}" aria-label="Horaires">${LOGO(40)}</button><div class="tpill">${T.slice(1).map(([k, l, i]) => `<button data-tab="${k}" class="${cur === k ? 'on' : ''}" aria-label="${l}">${ic(i)}<i></i></button>`).join('')}</div></nav>`;
 }
 function header(title, back) { return `<header class="hdr">${back ? `<button class="ib" data-act="back">${svg('back')}</button>` : ''}<h1>${esc(title)}</h1></header>`; }
 function onboarding() {
@@ -90,6 +100,16 @@ function resultList(list) {
   return list.map((m) => { const fav = st.favs.some((f) => f.slug === m.slug), main = st.main && st.main.slug === m.slug; return `<div class="card mrow" data-act="open" data-slug="${esc(m.slug)}">${LOGO(34)}<div class="f1"><div class="t15">${esc(m.name)}${main ? ' <span class="chip sm">Principale</span>' : ''}</div><div class="mut t12">${esc([m.address || m.city, noPos(m) ? (m.distanceKm != null ? 'position à préciser' : null) : m.distanceKm != null ? (m.distanceKm < 1 ? Math.round(m.distanceKm * 1000) + ' m' : m.distanceKm.toFixed(1).replace('.', ',') + ' km') : null].filter(Boolean).join(' · '))}</div></div><button class="ib star ${fav ? 'on' : ''}" data-act="fav" data-slug="${esc(m.slug)}" data-name="${esc(m.name)}" data-namear="${esc(m.nameAr || '')}">${svg('star', 22, fav ? '#e9b955' : '#a9b8dc')}</button></div>`; }).join('');
 }
 function loading() { return `<div class="empty" style="padding-top:140px">${LOGO(56)}<div style="margin-top:14px">Chargement des horaires…</div></div>`; }
+// barre d'avancement : du dernier adhan passé jusqu'à l'échéance affichée
+function heroBar(now, nx) {
+  if (!nx) return '';
+  const z = tz(); let pa = null;
+  for (const d of st.days) { if (d.date > nx.day.date) break; for (const k of E.PRAYERS) { const a = E.at(d.date, d.times[k], z); if (a <= now && (!pa || a > pa)) pa = a; } }
+  const to = nx.phase === 'before' ? nx.adhan : nx.iqama, from = nx.phase === 'before' ? pa : nx.adhan;
+  if (!from || to <= from) return '';
+  return `<div class="hpg"><b style="width:${(Math.max(0, Math.min(1, (now - from) / (to - from))) * 100).toFixed(1)}%"></b></div>`;
+}
+const dansTxt = (ms) => { const m = Math.max(1, Math.ceil(ms / 60e3)); return m >= 60 ? `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `dans ${m} min`; };
 function home() {
   if (!st.m || !st.days) return loading();
   const now = new Date(), D = st.days.find((d) => d.date === today()), nx = E.nextPrayer(st.days, now, tz());
@@ -99,8 +119,8 @@ function home() {
   const cd = nx ? (nx.phase === 'before' ? nx.adhan - now : nx.iqama - now) : 0;
   let o = `<div class="top"><div class="row g10">${LOGO(36)}<div class="f1 mw0"><div class="t17 b5 ell">${esc(st.m.name)}</div>${st.m.nameAr ? `<div class="ar g t17 ell">${esc(st.m.nameAr)}</div>` : ''}</div><button class="ib ring" data-tab="more" data-sub="notif">${svg('bell', 20, '#e9b955')}</button></div>
   <div class="dline"><span><b class="g">${f.wd}</b> ${f.txt}</span><span class="ar g2">${E.arDigits(h.day)} ${h.ar} ${E.arDigits(h.year)}</span></div>${st.m.offline ? '<div class="off">Hors ligne · horaires enregistrés</div>' : ''}</div>`;
-  if (ramOn()) o += ramHome(D, now); else o += `<div class="hero"><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="cal">${nar}</div><div class="t17">${nfr} · ${nx && nx.phase === 'iqama' ? 'iqama à' : 'adhan à'} <b class="g2">${nx ? (nx.phase === 'iqama' ? nx.day.iqama[nx.key] : nx.day.times[nx.key]) : ''}</b></div><div class="cd" id="cd">${E.fmtDur(cd)}</div><div class="mut t13">${nx ? (jum ? `prière ${nx.day.iqama.dhuhr}` : `iqama ${nx.day.iqama[nx.key]}`) : ''}${st.notif[nx && nx.key] && st.notif[nx.key].on === false ? '' : ' · rappel activé'}</div></div>`;
-  o += `<div class="grid3">${E.ORDER.map((k) => { const n = nx && nx.day.date === D.date && nx.key === k, past = !n && E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && E.ORDER.indexOf(k) > E.ORDER.indexOf(nx.key)); const j = k === 'dhuhr' && D.friday; return `<div class="card mini ${n ? 'now' : ''} ${past ? 'past' : ''}">${pic(k, 22)}<div class="ar t18">${j ? 'الجمعة' : E.NAMES[k].ar}</div><div class="tt t22">${D.times[k]}</div></div>`; }).join('')}</div>`;
+  if (ramOn()) o += ramHome(D, now); else o += `<div class="hero"><div class="lbl">${nx && nx.phase === 'iqama' ? 'Iqama dans' : 'Prochaine prière'}</div><div class="cal">${nar}</div><div class="t17">${nfr} · ${nx && nx.phase === 'iqama' ? 'iqama à' : 'adhan à'} <b class="g2">${nx ? (nx.phase === 'iqama' ? nx.day.iqama[nx.key] : nx.day.times[nx.key]) : ''}</b></div><div class="cd" id="cd">${E.fmtDur(cd)}</div>${heroBar(now, nx)}<div class="mut t13 hrem">${nx ? (jum ? `prière ${nx.day.iqama.dhuhr}` : `iqama ${nx.day.iqama[nx.key]}`) : ''}${st.notif[nx && nx.key] && st.notif[nx.key].on === false ? '' : ` · ${svg('bell', 13, '#e9b955')} rappel activé`}</div></div>`;
+  o += `<div class="grid3">${E.ORDER.map((k) => { const n = nx && nx.day.date === D.date && nx.key === k, past = !n && E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && E.ORDER.indexOf(k) > E.ORDER.indexOf(nx.key)); const j = k === 'dhuhr' && D.friday; return `<div class="card mini ${n ? 'now' : ''} ${past ? 'past' : ''}">${n ? '<span class="nxt">PROCHAINE</span>' : ''}${pic(k, 22)}<div class="ar t18">${j ? 'الجمعة' : E.NAMES[k].ar}</div><div class="tt t22">${D.times[k]}</div><div class="miq">${k === 'shuruq' ? 'lever du soleil' : (j ? 'prière ' : 'iqama ') + D.iqama[k]}</div></div>`; }).join('')}</div>`;
   o += `<button class="card pad14 mt10 row sb tl w100" data-tab="times"><span class="row g10">${svg('cal', 20, '#e9b955')}<span class="t14">Horaires de la semaine et du mois</span></span><span class="g">›</span></button>`;
   if (ramOn()) o += `<button class="card pad14 mt8 row sb tl w100" data-tab="more" data-sub="ram"><span class="row g10">${svg('moon', 20, '#e9b955')}<span class="t14">Imsakiya du Ramadan</span></span><span class="g">›</span></button>`;
   const ev = events().filter((e) => e.date <= E.addDays(today(), 7)).slice(0, 3);
@@ -110,7 +130,7 @@ function home() {
 }
 function prayerRow(D, k, opts = {}) {
   const j = k === 'dhuhr' && D.friday, n = opts.now === k, past = opts.past && opts.past(k), on = !st.notif[k] || st.notif[k].on !== false;
-  return `<div class="card prow ${n ? 'now' : ''} ${past ? 'past' : ''}"><div class="med">${pic(k, 18)}<div class="ar t15">${j ? 'الجمعة' : E.NAMES[k].ar}</div></div><div class="f1"><div class="t15 b5">${j ? "Jumu'a" : E.NAMES[k].fr}</div><div class="acc t12">${k === 'shuruq' ? 'lever du soleil' : (j ? 'prière ' : 'iqama ') + D.iqama[k]}</div></div><div class="tt t32">${D.times[k]}</div>${k === 'shuruq' ? '<span class="bw"></span>' : `<button class="ib bw" data-act="bell" data-k="${k}">${svg(on ? 'bell' : 'belloff', 20, on ? '#e9b955' : '#6f7da3')}</button>`}</div>`;
+  return `<div class="card prow ${n ? 'now' : ''} ${past ? 'past' : ''}"><div class="med">${pic(k, 24)}</div><div class="f1"><div class="t15 b5">${j ? "Jumu'a" : E.NAMES[k].fr}<span class="ar pnar">${j ? 'الجمعة' : E.NAMES[k].ar}</span></div><div class="acc t12">${k === 'shuruq' ? 'lever du soleil' : (j ? 'prière ' : 'iqama ') + D.iqama[k]}</div></div><div class="ptt"><div class="tt t32">${D.times[k]}</div>${n && opts.rem ? `<div class="pdans">${opts.rem}</div>` : ''}</div>${k === 'shuruq' ? '<span class="bw"></span>' : `<button class="ib bw" data-act="bell" data-k="${k}">${svg(on ? 'bell' : 'belloff', 20, on ? '#e9b955' : '#6f7da3')}</button>`}</div>`;
 }
 function times() {
   if (!st.m || !st.days) return loading();
@@ -118,9 +138,10 @@ function times() {
   let o = `<div class="top"><div class="row sb"><div class="row g8"><button class="ib" data-tab="home" aria-label="Retour">${svg('back')}</button><h1 class="h1">Horaires</h1></div><button class="pill" data-tab="mosques">${esc(st.m.name)} ▾</button></div><div class="seg">${[['day', "Aujourd'hui"], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-act="tv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
   if (v === 'day') {
     const past = (k) => E.at(D.date, D.times[k], tz()) < now && !(nx && nx.day.date === D.date && nx.key === k);
-    o += E.ORDER.map((k) => prayerRow(D, k, { now: nx && nx.day.date === D.date ? nx.key : null, past })).join('');
-    const j = (st.m.jumua || [])[0];
-    if (j) o += `<div class="card pad14 row sb mt10"><div><div class="lbl">Jumu'a · vendredi</div><div class="t14 mt4">Prière ${E.jumuaDelay(j)} min après l'adhan de Dhuhr</div></div><div class="ar g2 t24">الجمعة</div></div>`;
+    const rem = nx && nx.day.date === D.date ? (nx.phase === 'before' ? dansTxt(nx.adhan - now) : 'iqama ' + dansTxt(nx.iqama - now)) : '';
+    o += E.ORDER.map((k) => prayerRow(D, k, { now: nx && nx.day.date === D.date ? nx.key : null, past, rem })).join('');
+    const j = (st.m.jumua || [])[0], F = j && st.days.find((d) => d.friday && d.date >= D.date);
+    if (j) o += `<div class="card pad14 row sb mt10"><div><div class="lbl">Jumu'a · ${F ? (F.date === D.date ? "aujourd'hui" : `ven. ${frDate(F.date).d} ${MOIS[frDate(F.date).m - 1].slice(0, 4)}.`) : 'vendredi'}</div><div class="t14 mt4">${F ? `Adhan <b>${F.times.dhuhr}</b> · prière <b class="g2">${F.iqama.dhuhr}</b>` : `Prière ${E.jumuaDelay(j)} min après l'adhan de Dhuhr`}</div></div><div class="ar g2 t24">الجمعة</div></div>`;
   } else if (v === 'week') {
     const days = st.days.filter((d) => d.date >= D.date).slice(0, 7);
     o += `<div class="card tbl"><div class="tr th"><span>Jour</span>${E.ORDER.map((k) => `<span class="ar">${E.NAMES[k].ar}</span>`).join('')}</div>${days.map((d) => { const f = frDate(d.date); return `<div class="tr ${d.date === D.date ? 'cur' : ''}"><span><b>${f.wd.slice(0, 3)}</b> ${f.d}</span>${E.ORDER.map((k) => `<span>${d.times[k]}</span>`).join('')}</div>`; }).join('')}</div><div class="mut t12 mt8 ctr">Iqama et Jumu'a dans la vue « Aujourd'hui ».</div>`;
@@ -332,7 +353,7 @@ function qiblaTab() {
   if (st.kMode === 'map') o += `<div id="qmap" class="map" style="height:320px"></div><div class="mut t12 mt8 ctr">La ligne dorée montre la direction de la Kaaba depuis votre position.</div>`;
   else {
     let ticks = ''; for (let i = 0; i < 72; i++) { const a = i * 5, big = a % 30 === 0; ticks += `<line x1="150" y1="${big ? 30 : 33}" x2="150" y2="40" stroke="${big ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.16)'}" stroke-width="${big ? 2 : 1}" transform="rotate(${a} 150 150)"/>`; }
-    o += `<div class="kwrap ${S.ok ? 'ok' : ''}" id="kwrap"><svg width="290" height="290" viewBox="0 0 300 300"><path d="M150 4 L158 18 L142 18Z" fill="var(--t)" id="ktop"/><g id="rose" transform="rotate(${S.hd == null ? 0 : -S.hd} 150 150)"><circle cx="150" cy="150" r="126" fill="rgba(6,14,36,.55)" stroke="rgba(233,185,85,.35)" stroke-width="2"/>${ticks}${['N', 'E', 'S', 'O'].map((t, i) => `<text x="150" y="62" fill="${t === 'N' ? '#ff9f8a' : '#a9b8dc'}" font-size="16" font-weight="600" text-anchor="middle" transform="rotate(${i * 90} 150 150)">${t}</text>`).join('')}<g transform="rotate(${q} 150 150)"><path d="M150 52 L163 150 L150 162 L137 150Z" fill="#e9b955"/><path d="M150 248 L163 150 L137 150Z" fill="rgba(255,255,255,.14)"/><g transform="translate(136 6)"><rect width="28" height="28" rx="4" fill="#0b0b0b" stroke="#e9b955" stroke-width="2"/><rect y="8" width="28" height="4" fill="#e9b955"/></g></g></g><circle cx="150" cy="150" r="9" fill="#0b1c46" stroke="#e9b955" stroke-width="2.5"/></svg></div>`;
+    o += `<div class="kwrap ${S.ok ? 'ok' : ''}" id="kwrap"><svg width="290" height="290" viewBox="0 0 300 300"><path d="M150 4 L158 18 L142 18Z" fill="var(--t)" id="ktop"/><g id="rose" transform="rotate(${S.hd == null ? 0 : -S.hd} 150 150)"><circle cx="150" cy="150" r="126" fill="rgba(6,14,36,.55)" stroke="rgba(233,185,85,.35)" stroke-width="2"/>${ticks}${['N', 'E', 'S', 'O'].map((t, i) => `<text x="${150 + [0, 88, 0, -88][i]}" y="${156 + [-88, 0, 88, 0][i]}" fill="${t === 'N' ? '#ff9f8a' : '#a9b8dc'}" font-size="16" font-weight="600" text-anchor="middle">${t}</text>`).join('')}<g transform="rotate(${q} 150 150)"><path d="M150 52 L163 150 L150 162 L137 150Z" fill="#e9b955"/><path d="M150 248 L163 150 L137 150Z" fill="rgba(255,255,255,.14)"/><g transform="translate(136 6)"><rect width="28" height="28" rx="4" fill="#0b0b0b" stroke="#e9b955" stroke-width="2"/><rect y="8" width="28" height="4" fill="#e9b955"/></g></g></g><circle cx="150" cy="150" r="9" fill="#0b1c46" stroke="#e9b955" stroke-width="2.5"/></svg></div>`;
     o += `<div class="card kok ${S.ok ? 'on' : ''}" id="kok"><div class="t15 b5" id="kmsg">${S.msg}</div>${S.sub ? `<div class="mut t12 mt2" id="ksub">${S.sub}</div>` : ''}</div><div class="kacc" id="kacc">${qAcc()}</div>`;
   }
   if (st.m && st.days) {
@@ -372,17 +393,19 @@ function tasbihView() {
 
 // ---------- rendu & évènements ----------
 const coran = createCoran({ store: S, esc, svg, render: () => render(), ramStart, today, addDays: E.addDays, arDigits: E.arDigits, frDay: (d) => { const f = frDate(d); return `${f.d} ${MOIS[f.m - 1]}`; }, open: N.open });
+const azkar = createAzkar({ S, svg, esc, render: () => keepRender() });
 function keepRender() { const sc = $('#scr'), y = sc ? sc.scrollTop : 0; render(); const s2 = $('#scr'); if (s2) s2.scrollTop = y; }
 function render() {
   const app = $('#app');
   document.body.dataset.th = st.theme;
   if (!st.main) { app.className = 'onbw'; app.innerHTML = onboarding(); bindSearch(); return; }
-  const V = { home, times, events: eventsView, ramadan: ramadanView, mosques: mosquesView, coran: coran.view, qibla: qiblaTab, more }[st.tab] || home;
+  const V = { home, times, events: eventsView, ramadan: ramadanView, mosques: mosquesView, coran: coran.view, azkar: azkar.view, qibla: qiblaTab, more }[st.tab] || home;
   app.className = '';
   const mini = coran.mini();
   app.innerHTML = `<main class="scr ${mini ? 'withmini' : ''}" id="scr">${V()}</main>${mini}${tabbar()}`;
   if (st.tab === 'mosques' && st.sub !== 'detail') { bindSearch(); setTimeout(initMap, 0); }
   if (st.tab === 'coran') coran.afterRender();
+  if (st.tab === 'azkar') azkar.afterRender();
   if (st.tab === 'qibla') { startCompass(); if (st.kMode === 'map') setTimeout(initQMap, 0); }
 }
 let qT = null;
@@ -400,6 +423,7 @@ function updRes() { const r = $('#res'); if (r) r.innerHTML = resultList(st.sear
 document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-tab],[data-act]'); if (!t) return;
   const a = t.dataset.act;
+  if (a && a.startsWith('az')) { const r = azkar.click(a, t); if (r) { if (r === 'keep') keepRender(); else render(); return; } }
   if (a && a[0] === 'q') { if (a === 'qopen' && st.tab !== 'coran') { st.tab = 'coran'; st.sub = null; } if (coran.act(a, t)) return; }
   if (t.dataset.tab) { st.tab = t.dataset.tab; st.sub = t.dataset.sub || null; if (st.sub === 'qibla') { st.tab = 'qibla'; st.sub = null; } render(); if (st.tab !== 'coran') $('#scr') && ($('#scr').scrollTop = 0); return; }
   if (a === 'kmode') { st.kMode = t.dataset.v; render(); return; }
@@ -470,7 +494,7 @@ setInterval(() => {
 }, 1000);
 // Mise à jour : à l'ouverture, au retour dans l'app, et toutes les 2 min si la version change
 N.onResume(() => loadMain(true));
-N.onBack(() => { if (st.tab === 'coran' && coran.back()) return; if (st.sub) { st.sub = null; st.detail = null; render(); } else if (st.tab !== 'home') { st.tab = 'home'; render(); } });
+N.onBack(() => { if (st.tab === 'coran' && coran.back()) return; if (st.tab === 'azkar' && azkar.back()) return; if (st.sub) { st.sub = null; st.detail = null; render(); } else if (st.tab !== 'home') { st.tab = 'home'; render(); } });
 let ver = null;
 setInterval(async () => { if (!st.main || document.hidden) return; const v = await API.version(st.main.slug); if (v != null && ver != null && v !== ver) loadMain(true); if (v != null) ver = v; }, 120000);
 // Styles du mode Ramadan et du son intégrés ici : l'écran reste correct même si app.css n'est pas à jour

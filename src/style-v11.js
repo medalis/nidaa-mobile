@@ -59,5 +59,71 @@ body[data-th=emeraude] .tab,body[data-th=emeraude] .qhdr{background:rgba(3,24,18
 body[data-th=bordeaux] .tab,body[data-th=bordeaux] .qhdr{background:rgba(26,6,13,.95)}
 body[data-th=amethyste] .tab,body[data-th=amethyste] .qhdr{background:rgba(18,8,32,.95)}
 body[data-th=emeraude] .qmini{background:rgba(8,50,38,.97)}body[data-th=bordeaux] .qmini{background:rgba(60,14,30,.97)}body[data-th=amethyste] .qmini{background:rgba(42,18,72,.97)}
+
+/* améliorations de l'app actuelle (déc. 2026) */
+.mini{position:relative;padding:12px 4px 9px}
+.mini .miq{font-size:10.5px;color:var(--mut);margin-top:1px;white-space:nowrap}
+.mini.now .miq{color:var(--g2)}
+.mini .nxt{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:600;letter-spacing:.12em;padding:2px 7px;border-radius:8px;background:var(--g);color:#1a1306;white-space:nowrap}
+.hpg{width:190px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin:12px auto 8px;overflow:hidden}.hpg b{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#a87a2c,#ffd98a)}
+.hrem svg{vertical-align:-2px}
+.med{width:52px;height:52px}
+.pnar{font-size:14px;color:var(--mut);margin-left:8px;font-weight:400}
+.prow.now .pnar{color:var(--g2)}
+.ptt{text-align:right}.pdans{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--g);margin-top:-2px}
+
+/* barre du bas flottante (style pilule) */
+body .tab.nv{background:transparent!important;border:0;height:calc(86px + var(--sab));padding:0 14px calc(var(--sab) + 12px);align-items:flex-end;gap:10px;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+body .tab.nv:before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(118px + var(--sab));background:linear-gradient(180deg,rgba(4,9,26,0),rgba(4,9,26,.85) 45%,rgba(4,9,26,.97));z-index:-1}
+body .tab.nv>*{pointer-events:auto}
+body .tab.nv .tlg{flex:none;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1f3c8a,#0a1840);border:2px solid rgba(233,185,85,.45);box-shadow:0 10px 26px rgba(0,0,0,.45);display:grid;place-items:center;transition:.2s}
+body .tab.nv .tlg.on{border-color:#e9b955;box-shadow:0 0 0 4px rgba(233,185,85,.16),0 10px 26px rgba(0,0,0,.45)}
+body .tab.nv .tpill{flex:1;height:62px;border-radius:31px;background:rgba(14,26,64,.9);border:1px solid rgba(233,185,85,.2);display:flex;align-items:center;justify-content:space-around;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body .tab.nv .tpill button{position:relative;height:100%;color:#7e8db8;gap:0}
+body .tab.nv .tpill button.on{color:#e9b955}
+body .tab.nv .tpill button i{position:absolute;bottom:9px;width:4px;height:4px;border-radius:50%;background:#e9b955;opacity:0}
+body .tab.nv .tpill button.on i{opacity:1}
+body[data-th=emeraude] .tab.nv .tpill{background:rgba(6,40,30,.9)}body[data-th=emeraude] .tab.nv .tlg{background:radial-gradient(circle at 50% 35%,#16614c,#052b20)}
+body[data-th=bordeaux] .tab.nv .tpill{background:rgba(44,10,22,.9)}body[data-th=bordeaux] .tab.nv .tlg{background:radial-gradient(circle at 50% 35%,#6e2340,#2a0812)}
+body[data-th=amethyste] .tab.nv .tpill{background:rgba(32,14,56,.9)}body[data-th=amethyste] .tab.nv .tlg{background:radial-gradient(circle at 50% 35%,#563090,#1e0b38)}
+
+/* logo Nidaa animé : les ondes de l'appel partent l'une après l'autre, halo doré qui respire */
+body .tab.nv .tlg svg g path{opacity:.15;animation:nwave 2.6s ease-in-out infinite}
+body .tab.nv .tlg svg g path:nth-child(2){animation-delay:.35s}
+body .tab.nv .tlg svg g path:nth-child(3){animation-delay:.7s}
+@keyframes nwave{0%,100%{opacity:.15}25%,55%{opacity:1}}
+body .tab.nv .tlg:after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid #e9b955;opacity:0;animation:nhalo 2.6s ease-out infinite;pointer-events:none}
+body .tab.nv .tlg{position:relative}
+@keyframes nhalo{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(1.32);opacity:0}}
+
+body .tab.nv .tlg svg{margin-left:5px}
+body .scr{bottom:0;padding-bottom:calc(108px + var(--sab))}
+body .qmini{bottom:calc(96px + var(--sab))}
+body .qtoast{bottom:calc(160px + env(safe-area-inset-bottom))}
+
+/* onglet actif : rond doré plein (comme la pilule Mawaqit) */
+body .tab.nv .tpill button{flex:1}
+body .tab.nv .tpill button svg{position:relative;z-index:1;transition:.2s}
+body .tab.nv .tpill button.on{color:#1a1306}
+body .tab.nv .tpill button.on:before{content:'';position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:linear-gradient(180deg,#ffd98a,#e9b955);box-shadow:0 4px 14px rgba(233,185,85,.35)}
+body .tab.nv .tpill button i{display:none}
+/* Azkar */
+.azq{display:flex;align-items:center;gap:10px;margin-top:12px;height:48px;padding:0 16px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid var(--ln)}
+.azq input{flex:1;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:15px}
+.azg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.azc{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:16px 6px 12px;border-radius:22px;background:rgba(255,255,255,.045);border:1px solid var(--ln);color:inherit;text-align:center;min-height:142px}
+.azc .azst{position:absolute;top:7px;right:7px;padding:2px}
+.azi{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(233,185,85,.22),rgba(233,185,85,.06));border:1px solid rgba(233,185,85,.3)}
+.azi.big{width:72px;height:72px}
+.azt{font-size:13px;font-weight:500;line-height:1.25}
+.aza{font-size:13px;color:var(--g2);line-height:1.2}
+.azh{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 14px;text-align:center}
+.azd{padding:18px 16px 14px;margin-top:10px;border-radius:22px}
+.azd.done{border-color:rgba(233,185,85,.55);background:linear-gradient(180deg,rgba(233,185,85,.1),rgba(233,185,85,.02))}
+.azar{font-size:23px;line-height:2;text-align:right}
+.azfr{color:#c9d3ef;line-height:1.5;margin-top:8px}
+.azn{flex:none;white-space:nowrap;display:flex!important;align-items:baseline;justify-content:center;gap:1px;min-width:62px;height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--g);color:var(--g2);font-size:16px;font-weight:500;display:grid;place-items:center;line-height:40px}
+.azn i{font-style:normal;font-size:12px;opacity:.7}
+.azd.done .azn{background:var(--g);border-color:var(--g)}
 `;
 export function injectStyles() { try { const el = document.createElement('style'); el.id = 'nidaa-v11'; el.textContent = CSS; document.head.appendChild(el); } catch {} }
