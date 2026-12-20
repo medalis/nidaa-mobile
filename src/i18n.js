@@ -24,6 +24,8 @@ const D = {
   'Chargement…': ['Loading…', 'جارٍ التحميل…'], 'Chargement des horaires…': ['Loading prayer times…', 'جارٍ تحميل المواقيت…'], 'Recherche…': ['Searching…', 'جارٍ البحث…'],
   'Tout voir': ['See all', 'عرض الكل'], 'Quitter': ['Exit', 'خروج'], 'non': ['off', 'لا'], 'Désactivé': ['Off', 'متوقف'], 'désactivé': ['off', 'متوقف'],
   // accueil
+  'Ligne du jour': ['Day line', 'خط اليوم'], 'vous êtes ici': ['you are here', 'أنت هنا'], 'Rappel activé': ['Reminder on', 'التذكير مفعّل'], 'Rappel désactivé': ['Reminder off', 'التذكير متوقف'],
+  'adhan': ['adhan', 'الأذان'], 'iqama': ['iqama', 'الإقامة'], 'prière': ['prayer', 'الصلاة'], 'h': ['h', 'س'], 'min': ['min', 'د'], 's': ['s', 'ث'], 'Semaine ›': ['Week ›', 'الأسبوع ›'], 'VEN': ['FRI', 'جمعة'], 'AUJ.': ['TODAY', 'اليوم'],
   'Prochaine prière': ['Next prayer', 'الصلاة القادمة'], 'Iqama dans': ['Iqama in', 'الإقامة بعد'], 'rappel activé': ['reminder on', 'التذكير مفعّل'], 'lever du soleil': ['sunrise', 'شروق الشمس'], 'Lever du soleil': ['Sunrise', 'شروق الشمس'], 'lever': ['sunrise', 'الشروق'],
   'PROCHAINE': ['NEXT', 'القادمة'], 'Horaires de la semaine et du mois': ['Weekly and monthly times', 'مواقيت الأسبوع والشهر'], 'Imsakiya du Ramadan': ['Ramadan imsakiya', 'إمساكية رمضان'],
   'Cette semaine': ['This week', 'هذا الأسبوع'], 'Aucun événement cette semaine.': ['No events this week.', 'لا فعاليات هذا الأسبوع.'], 'Soutenir la mosquée': ['Support the mosque', 'ادعم المسجد'],

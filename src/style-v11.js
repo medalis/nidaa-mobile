@@ -179,5 +179,75 @@ body[data-lang=ar] .tab.nv .tlg svg{margin-left:5px}
 /* cases des prières dans l'ordre arabe (Fajr à droite), quelle que soit la langue */
 .grid3{direction:rtl}
 .grid3>*{direction:ltr}
+
+/* ---------- Accueil « Ligne du jour » (20 déc. 2026) ---------- */
+.hnm{white-space:normal;overflow:visible;line-height:1.25}
+.top .hrow{align-items:flex-start}
+.top .hrow .ar.hnm{line-height:1.55;margin-top:2px}
+.lgh{display:flex;align-items:stretch;margin-top:12px;border-radius:24px;overflow:hidden;border:1px solid rgba(233,185,85,.45);background:linear-gradient(135deg,rgba(44,80,170,.75),rgba(14,32,84,.75));box-shadow:0 0 40px rgba(233,185,85,.07)}
+.lgh-l{flex:1;min-width:0;padding:16px 0 14px 18px}
+.lgh-cd{display:flex;align-items:baseline;gap:3px;margin-top:8px;font-variant-numeric:tabular-nums}
+.lgh-cd b{font-size:50px;font-weight:300;line-height:1;letter-spacing:-.02em}
+.lgh-cd u{text-decoration:none;font-size:16px;color:var(--mut);margin-right:7px}
+.lgh-s{font-size:13px;color:var(--mut);margin-top:8px}.lgh-s b{color:var(--g2);font-weight:500}
+.lgh-r{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 11px;border-radius:999px;border:1px solid rgba(233,185,85,.55);background:rgba(5,12,34,.35);color:var(--g);font-size:12px}
+.lgh-r.off{border-color:rgba(255,255,255,.18);color:var(--mut)}
+.lgh-w{flex:none;width:112px;margin:14px 14px 0 0;border-radius:56px 56px 0 0;border:1px solid rgba(233,185,85,.5);border-bottom:0;background:linear-gradient(180deg,rgba(5,12,34,.55),rgba(30,60,140,.25));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 0}
+.lgh-w .cal{font-size:42px;line-height:1.3}
+.lgh-fr{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--g);margin-top:-2px}
+.lgl{margin-top:10px;border-radius:22px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);padding:4px 12px 4px 8px}
+.lgr,.lgx{position:relative;display:flex;align-items:center}
+.lgr{gap:10px;min-height:52px}
+.lgr+.lgr{border-top:1px solid rgba(255,255,255,.06)}
+.lgr:before,.lgx:before{content:'';position:absolute;left:13px;top:0;bottom:0;width:2px;background:rgba(255,255,255,.14)}
+.lgl>:first-child:before{top:50%}.lgl>:last-child:before{bottom:50%}
+.lgr.past:before{background:#7fd3a6}
+.lgr-d{position:relative;z-index:1;flex:none;width:28px;height:28px;display:grid;place-items:center}
+.lgr-d:after{content:'';width:10px;height:10px;border-radius:50%;background:#14275e;border:2px solid rgba(255,255,255,.35)}
+.lgr.past .lgr-d{font-size:11px;font-weight:700;color:#0a1236}
+.lgr.past .lgr-d:after{display:none}
+.lgr.past .lgr-d{background:#7fd3a6;border-radius:50%;width:18px;height:18px;margin:0 5px}
+.lgr.lnx .lgr-d:after{width:13px;height:13px;background:var(--g2);border-color:var(--g2);box-shadow:0 0 0 5px rgba(233,185,85,.2),0 0 12px var(--g2);animation:lgp 2.4s ease-in-out infinite}
+@keyframes lgp{50%{box-shadow:0 0 0 8px rgba(233,185,85,.08),0 0 16px var(--g2)}}
+.lgr-i{flex:none;width:24px;display:grid;place-items:center}
+.lgr-n{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+.lgr-n b{font-size:16px;font-weight:500}.lgr-n i{font-style:normal;font-family:SH,serif;font-weight:700;font-size:17px;color:var(--g)}
+.lgr-t{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.lgr-t b{font-size:21px;font-weight:400}.lgr-t small{font-size:11px;color:var(--mut);margin-top:2px}
+.lgr.past{opacity:.5}
+.lgr.sun .lgr-n b{font-weight:300}.lgr.sun .lgr-t b{font-size:18px}
+.lgr.lnx{margin:3px -6px 3px -2px;padding:0 6px 0 2px;border-radius:16px;background:linear-gradient(90deg,rgba(233,185,85,.2),rgba(233,185,85,.05));border:1px solid rgba(233,185,85,.6)}
+.lgr.lnx+.lgr{border-top-color:transparent}
+.lgr.lnx .lgr-t b{color:var(--g2)}
+.lgx{gap:8px;height:24px;font-size:11px;color:var(--g)}
+.lgx:before{background:linear-gradient(#7fd3a6,var(--g))}
+.lgx-d{position:relative;z-index:1;width:28px;display:grid;place-items:center}
+.lgx-d:after{content:'';width:9px;height:9px;border-radius:50%;border:2px solid var(--g);background:#0b1c46}
+.lgx .tt{font-weight:500}
+.lgj{display:flex!important;align-items:center;gap:12px;margin-top:10px;padding:10px 14px}
+.lgj-d{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(233,185,85,.12);border:1px solid rgba(233,185,85,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.lgj-d small{font-size:9.5px;color:var(--g);letter-spacing:.08em}.lgj-d b{font-size:18px;font-weight:500;margin-top:2px}
+.lgj .f1{display:flex;flex-direction:column;gap:2px}
+body[data-th=emeraude] .lgh{background:linear-gradient(135deg,rgba(30,120,92,.75),rgba(8,46,35,.75))}
+body[data-th=bordeaux] .lgh{background:linear-gradient(135deg,rgba(130,42,72,.75),rgba(56,12,28,.75))}
+body[data-th=amethyste] .lgh{background:linear-gradient(135deg,rgba(100,52,150,.75),rgba(40,16,68,.75))}
+body[data-th=emeraude] .lgr-d:after,body[data-th=emeraude] .lgx-d:after{background:#0b3a2c}
+body[data-th=bordeaux] .lgr-d:after,body[data-th=bordeaux] .lgx-d:after{background:#3a0f1e}
+body[data-th=amethyste] .lgr-d:after,body[data-th=amethyste] .lgx-d:after{background:#2a1248}
+body[data-lang=ar] .lgr-n i{display:none}
+body[data-lang=ar] .lgh-cd,body[data-lang=ar] .lgr-t b,body[data-lang=ar] .lgx .tt{direction:ltr;unicode-bidi:isolate}
+body[data-lang=ar] .lgh-l{padding:16px 18px 14px 0}
+body[data-lang=ar] .lgh-w{margin:14px 0 0 14px}
+body[data-lang=ar] .lgr:before,body[data-lang=ar] .lgx:before{left:auto;right:13px}
+body[data-lang=ar] .lgl{padding:4px 8px 4px 12px}
+body[data-lang=ar] .lgr-t{text-align:left;align-items:flex-start}
+
+/* menu du bas : libellé sous chaque icône, onglet actif = pastille dorée derrière l'icône */
+body .tab.nv .tpill button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9px}
+body .tab.nv .tpill button svg{width:23px;height:23px}
+body .tab.nv .tpill button em{position:relative;z-index:1;font-style:normal;font-size:10px;line-height:1;margin-top:5px;color:#8c9ac2;white-space:nowrap}
+body .tab.nv .tpill button.on{color:#1a1306}
+body .tab.nv .tpill button.on em{color:var(--g);font-weight:600}
+body .tab.nv .tpill button.on:before{top:5px;width:46px;height:29px;margin:0 0 0 -23px;border-radius:15px}
 `;
 export function injectStyles() { try { const el = document.createElement('style'); el.id = 'nidaa-v11'; el.textContent = CSS; document.head.appendChild(el); } catch {} }
